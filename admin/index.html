@@ -41,6 +41,7 @@
     <nav class="nav" aria-label="Secciones del panel">
       <a href="#inicio" data-nav="home">Inicio</a>
       <a href="#pedidos" data-nav="orders">Pedidos</a>
+      <a href="#productos" data-nav="products">Productos</a>
     </nav>
 
     <!-- INICIO -->
@@ -58,7 +59,7 @@
         <h2>Secciones</h2>
         <ul class="soon">
           <li><a href="#pedidos" class="link-strong">Pedidos</a> <span class="tag tag-live">Disponible</span></li>
-          <li>Productos y stock <span class="tag">Próximamente</span></li>
+          <li><a href="#productos" class="link-strong">Productos y stock</a> <span class="tag tag-live">Disponible</span></li>
           <li>Fotografías <span class="tag">Próximamente</span></li>
           <li>Envíos y descuentos <span class="tag">Próximamente</span></li>
         </ul>
@@ -136,10 +137,54 @@
       <p id="order-msg" class="msg" role="alert" hidden></p>
       <div id="order-detail"></div>
     </div>
+
+    <!-- LISTADO DE PRODUCTOS -->
+    <div id="view-products" hidden>
+      <div class="card">
+        <h1>Productos y stock</h1>
+        <p class="muted">Acá podés cambiar precios, precio tachado (“Promo vigente”) y stock. Los cambios se ven en la tienda al recargarla. Cada cambio queda registrado.</p>
+        <form id="products-filters" class="filters" novalidate>
+          <div class="field grow">
+            <label for="p-q">Buscar</label>
+            <input id="p-q" type="search" maxlength="100" placeholder="Nombre o categoría" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="p-state">Mostrar</label>
+            <select id="p-state">
+              <option value="">Todos</option>
+              <option value="promo">Con promo vigente</option>
+              <option value="out">Sin stock</option>
+              <option value="low">Stock bajo (2 o menos)</option>
+              <option value="inactive">Inactivos</option>
+            </select>
+          </div>
+        </form>
+        <p id="products-count" class="muted"></p>
+        <p id="products-msg" class="msg" role="alert" hidden></p>
+        <div class="table-wrap">
+          <table class="orders-table">
+            <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Promo</th><th>Stock</th><th></th></tr></thead>
+            <tbody id="products-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Últimos cambios del catálogo</h2>
+        <ul id="catalog-history" class="history"></ul>
+      </div>
+    </div>
+
+    <!-- DETALLE / EDICIÓN DE UN PRODUCTO -->
+    <div id="view-product" hidden>
+      <p><a href="#productos" class="link-strong">← Volver a productos</a></p>
+      <p id="product-msg" class="msg" role="alert" hidden></p>
+      <div id="product-detail"></div>
+    </div>
   </section>
 
   <p id="global-msg" class="msg" role="status" hidden></p>
 </main>
 <script src="admin.js"></script>
+<script src="catalog.js"></script>
 </body>
 </html>
