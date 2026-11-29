@@ -1,4 +1,4 @@
-/* Panel de administración GRIP SPORTS — Etapa 3 (productos y stock).
+/* Panel de administración GRIP SPORTS — Etapa 3 (productos, precios, stock y activación).
    Usa solo las funciones que expone admin.js (window.GSAdmin); no tiene acceso al token.
    Todo el contenido dinámico se inserta con textContent (nunca innerHTML).
    Las reglas (rangos, precio tachado > precio, stock desactualizado) las decide el servidor. */
@@ -15,7 +15,7 @@
     "simple-qty": "Producto único con cantidad",
     "simple-status": "Producto único (la tienda muestra solo Disponible / Sin stock)"
   };
-  var FIELD_LABELS = { precio: "Precio", precio_tachado: "Precio tachado", stock: "Stock" };
+  var FIELD_LABELS = { precio: "Precio", precio_tachado: "Precio tachado", stock: "Stock", activo: "Estado" };
   var LOW_STOCK = 2;
 
   var products = [];
@@ -63,6 +63,7 @@
     if (state === "out") return p.stockTotal <= 0;
     if (state === "low") return p.stockTotal > 0 && p.stockTotal <= LOW_STOCK;
     if (state === "inactive") return !p.active;
+    if (state === "active") return p.active;
     return true;
   }
 
@@ -87,18 +88,17 @@
       var tr = el("tr");
       var name = el("span", "");
       name.appendChild(el("span", "code", p.name));
-      if (p.brand) name.appendChild(el("span", "sub", p.brand));
-      if (!p.active) name.appendChild(badge("Inactivo", "warn"));
+      name.appendChild(el("span", "sub", (p.brand ? p.brand + " · " : "") + p.category));
       var pct = promoPct(p);
       var promo = pct === null ? "—" : (function () {
         var s = el("span", ""); s.appendChild(badge("−" + pct + "%", "info"));
         s.appendChild(el("span", "sub", "Tachado " + money(p.comparePrice))); return s;
       })();
       tr.appendChild(cell("Producto", name));
-      tr.appendChild(cell("Categoría", p.category));
       tr.appendChild(cell("Precio", money(p.price)));
       tr.appendChild(cell("Promo", promo));
       tr.appendChild(cell("Stock", stockBadge(p)));
+      tr.appendChild(cell("Estado", p.active ? badge("Activo", "ok") : badge("Inactivo · oculto", "warn")));
       var a = el("a", "btn btn-small btn-ghost", "Editar");
       a.href = "#producto/" + encodeURIComponent(p.id);
       tr.appendChild(cell("", a, "cell-action"));
@@ -140,6 +140,38 @@
     i.value = value === null || value === undefined ? "" : String(value);
     if (ph) i.placeholder = ph;
     return i;
+  }
+
+  function visibilityCard(p) {
+    var card = el("div", "card");
+    append(card, el("h2", "", "Visibilidad en la tienda"));
+    var state = el("p", "");
+    state.appendChild(badge(p.active ? "Activo: se muestra y se puede comprar" : "Inactivo: oculto y no se puede comprar", p.active ? "ok" : "warn"));
+    card.appendChild(state);
+    append(card, el("p", "muted", p.active
+      ? "Si lo desactivás, deja de verse en la tienda y no se puede comprar. No se borra nada: el producto, su stock, sus precios, su historial y los pedidos ya hechos quedan como están. Podés volver a activarlo cuando quieras."
+      : "Mientras esté inactivo no aparece en la tienda y nadie puede comprarlo. Al activarlo vuelve a mostrarse con su precio y stock actuales."));
+    var msg = el("p", "msg", ""); msg.hidden = true; msg.setAttribute("role", "alert");
+    var btn = el("button", p.active ? "btn btn-ghost" : "btn", p.active ? "Desactivar producto" : "Activar producto"); btn.type = "button";
+    btn.addEventListener("click", function () {
+      var target = !p.active;
+      var q = target
+        ? "¿Activar “" + p.name + "”?\n\nVuelve a mostrarse en la tienda y se puede comprar."
+        : "¿Desactivar “" + p.name + "”?\n\nDeja de mostrarse en la tienda y no se podrá comprar. No se borra nada y los pedidos ya hechos no cambian.";
+      if (!window.confirm(q)) return;
+      btn.disabled = true; setMsg(msg, "");
+      api("/admin/products/" + encodeURIComponent(p.id) + "/active", { method: "POST", body: { active: target, from: p.active } }).then(function (r) {
+        if (G.handleExpired(r)) return;
+        if (r.ok) { renderProduct(r.data.product); setMsg($("product-msg"), r.data.changed ? (target ? "Producto activado." : "Producto desactivado.") : "No había cambios para guardar.", "ok"); }
+        else {
+          btn.disabled = false;
+          setMsg(msg, r.data.error || "No se pudo guardar.", true);
+          if (r.status === 409 && /cambió/.test(r.data.error || "")) setTimeout(function () { loadProduct(p.id, r.data.error); }, 0);
+        }
+      }).catch(function () { btn.disabled = false; setMsg(msg, "No se pudo conectar con el servidor. Probá de nuevo.", true); });
+    });
+    append(card, btn, msg);
+    return card;
   }
 
   function priceCard(p) {
@@ -259,8 +291,9 @@
       append(kv, el("dt", "", r[0]), el("dd", "", r[1]));
     });
     head.appendChild(kv);
-    head.appendChild(el("p", "readonly-note", "Nombre, descripción, categoría y estado activo no se editan en esta etapa."));
+    head.appendChild(el("p", "readonly-note", "Nombre, descripción, categoría y fotos no se editan en esta etapa."));
     root.appendChild(head);
+    root.appendChild(visibilityCard(p));
     root.appendChild(priceCard(p));
     root.appendChild(stockCard(p));
     var hist = el("div", "card");
