@@ -1,4 +1,4 @@
-/* Panel de administración GRIP SPORTS — Etapa 3 (productos, precios, stock y activación).
+/* Panel de administración GRIP SPORTS — Etapa 3 (productos, datos, precios, stock y activación).
    Usa solo las funciones que expone admin.js (window.GSAdmin); no tiene acceso al token.
    Todo el contenido dinámico se inserta con textContent (nunca innerHTML).
    Las reglas (rangos, precio tachado > precio, stock desactualizado) las decide el servidor. */
@@ -15,7 +15,7 @@
     "simple-qty": "Producto único con cantidad",
     "simple-status": "Producto único (la tienda muestra solo Disponible / Sin stock)"
   };
-  var FIELD_LABELS = { precio: "Precio", precio_tachado: "Precio tachado", stock: "Stock", activo: "Estado" };
+  var FIELD_LABELS = { precio: "Precio", precio_tachado: "Precio tachado", stock: "Stock", activo: "Estado", nombre: "Nombre", descripcion: "Descripción", marca: "Marca", categoria: "Categoría" };
   var LOW_STOCK = 2;
 
   var products = [];
@@ -35,6 +35,9 @@
   function valueText(field, v) {
     if (v === null || v === undefined) return "—";
     if (field === "precio" || field === "precio_tachado") return money(Number(v));
+    if (v === "") return "(vacío)";
+    if (field === "descripcion" && String(v).length > 70) return "“" + String(v).slice(0, 70) + "…”";
+    if (field === "nombre" || field === "marca" || field === "descripcion") return "“" + v + "”";
     return String(v);
   }
 
@@ -140,6 +143,53 @@
     i.value = value === null || value === undefined ? "" : String(value);
     if (ph) i.placeholder = ph;
     return i;
+  }
+
+  function detailsCard(p) {
+    var card = el("div", "card");
+    append(card, el("h2", "", "Datos del producto"));
+    append(card, el("p", "muted", "Nombre, marca, categoría y descripción tal como se ven en la tienda. La categoría se elige entre las existentes. No se pueden usar los símbolos < > ni comillas dobles en nombre y marca."));
+    var form = el("form"); form.noValidate = true;
+    var iName = el("input"); iName.type = "text"; iName.maxLength = 100; iName.value = p.name; iName.autocomplete = "off";
+    var iBrand = el("input"); iBrand.type = "text"; iBrand.maxLength = 60; iBrand.value = p.brand || ""; iBrand.autocomplete = "off";
+    var sel = el("select");
+    (p.categories || []).forEach(function (c) { var o = el("option", "", c.name); o.value = String(c.id); if (c.id === p.categoryId) o.selected = true; sel.appendChild(o); });
+    var iDesc = el("textarea"); iDesc.maxLength = 500; iDesc.value = p.description || "";
+    var counter = el("p", "hint");
+    function upd() { counter.textContent = iDesc.value.length + " / 500 caracteres"; }
+    iDesc.addEventListener("input", upd); upd();
+    append(form, field("Nombre", iName, "d-name"), field("Marca (opcional)", iBrand, "d-brand"), field("Categoría", sel, "d-cat"), field("Descripción", iDesc, "d-desc"), counter);
+    var msg = el("p", "msg", ""); msg.hidden = true; msg.setAttribute("role", "alert");
+    var save = el("button", "btn", "Guardar datos"); save.type = "submit";
+    append(form, save, msg);
+    function squash(t) { return String(t).replace(/\s+/g, " ").trim(); }
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var body = { from: { name: p.name, brand: p.brand || "", description: p.description || "", categoryId: p.categoryId } };
+      var lines = [];
+      var nName = squash(iName.value), nBrand = squash(iBrand.value), nDesc = squash(iDesc.value), nCat = Number(sel.value);
+      if (nName !== p.name) { body.name = nName; lines.push("Nombre: “" + p.name + "” → “" + nName + "”"); }
+      if (nBrand !== (p.brand || "")) { body.brand = nBrand; lines.push("Marca: “" + (p.brand || "") + "” → “" + nBrand + "”"); }
+      if (nCat !== p.categoryId) {
+        var oldC = (p.categories || []).filter(function (c) { return c.id === p.categoryId; })[0];
+        body.categoryId = nCat; lines.push("Categoría: " + (oldC ? oldC.name : "?") + " → " + sel.options[sel.selectedIndex].text);
+      }
+      if (nDesc !== squash(p.description || "")) { body.description = nDesc; lines.push("Descripción: se modifica el texto"); }
+      if (!lines.length) { setMsg(msg, "No hay cambios para guardar.", true); return; }
+      if (!window.confirm("¿Guardar estos cambios en “" + p.name + "”?\n\n" + lines.join("\n") + "\n\nSe ven en la tienda al recargarla.")) return;
+      save.disabled = true; setMsg(msg, "");
+      api("/admin/products/" + encodeURIComponent(p.id) + "/details", { method: "POST", body: body }).then(function (r) {
+        if (G.handleExpired(r)) return;
+        if (r.ok) { renderProduct(r.data.product); setMsg($("product-msg"), r.data.changed.length ? "Datos guardados y registrados." : "No había cambios para guardar.", "ok"); }
+        else {
+          save.disabled = false;
+          setMsg(msg, r.data.error || "No se pudo guardar.", true);
+          if (r.status === 409) setTimeout(function () { loadProduct(p.id, r.data.error); }, 0);
+        }
+      }).catch(function () { save.disabled = false; setMsg(msg, "No se pudo conectar con el servidor. Probá de nuevo.", true); });
+    });
+    card.appendChild(form);
+    return card;
   }
 
   function visibilityCard(p) {
@@ -291,8 +341,9 @@
       append(kv, el("dt", "", r[0]), el("dd", "", r[1]));
     });
     head.appendChild(kv);
-    head.appendChild(el("p", "readonly-note", "Nombre, descripción, categoría y fotos no se editan en esta etapa."));
+    head.appendChild(el("p", "readonly-note", "Las fotos todavía no se editan desde el panel."));
     root.appendChild(head);
+    root.appendChild(detailsCard(p));
     root.appendChild(visibilityCard(p));
     root.appendChild(priceCard(p));
     root.appendChild(stockCard(p));
