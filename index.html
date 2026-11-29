@@ -744,6 +744,32 @@ function mergeApiProducts(apiProducts) {
     if (apiP.mode === "simple-qty" && typeof apiP.stockTotal === "number") local.stockTotal = apiP.stockTotal;
     if (apiP.mode === "simple-status" && typeof apiP.available === "boolean") local.available = apiP.available;
   });
+  applyApiVisibility(apiProducts);
+}
+
+/* Productos desactivados desde el panel de administración.
+   GET /products devuelve SOLO los productos activos, así que un producto del catálogo
+   local que no viene en la respuesta está inactivo: se oculta de toda la tienda (inicio,
+   listado, búsqueda y ficha) y se quita del carrito. Además el backend rechaza cualquier
+   compra de un producto inactivo (POST /orders → 409), esto es solo la parte visual.
+   Si la API no responde, o responde sin productos, no se oculta nada (catálogo local). */
+function applyApiVisibility(apiProducts) {
+  if (!Array.isArray(apiProducts) || apiProducts.length === 0) return;
+  const activeIds = new Set(apiProducts.map((p) => p.id));
+  const hiddenIds = PRODUCTS.filter((p) => !activeIds.has(p.id)).map((p) => p.id);
+  if (!hiddenIds.length) return;
+  for (let i = PRODUCTS.length - 1; i >= 0; i--) {
+    if (hiddenIds.includes(PRODUCTS[i].id)) PRODUCTS.splice(i, 1);
+  }
+  CATEGORIES.length = 0;
+  CATEGORY_ORDER.filter((c) => PRODUCTS.some((p) => p.category === c)).forEach((c) => CATEGORIES.push(c));
+  const before = cart.length;
+  cart = cart.filter((l) => !hiddenIds.includes(l.productId));
+  if (cart.length !== before) {
+    saveCart(cart);
+    updateCartCount();
+    showToast("Quitamos del carrito productos que ya no están disponibles");
+  }
 }
 
 /* ===================== utilidades ===================== */
@@ -925,13 +951,14 @@ function viewHome() {
     </div>
   </section>
 
+  ${PRODUCTS.some((p) => p.id === "remera-termica-calcio") ? `
   <section class="section wrap" style="border-top:1px solid var(--line);">
     <div class="section-head">
       <div><h2>Remeras térmicas en promo</h2><p>Remera térmica Calcio a $18.000 (antes $20.000)</p></div>
       <a href="#/producto/remera-termica-calcio" class="btn btn-outline btn-sm">Ver producto</a>
     </div>
     <div class="grid">${PRODUCTS.filter(p=>p.id==="remera-termica-calcio").map(productCard).join("")}</div>
-  </section>
+  </section>` : ""}
 
   ${destacados.length ? `
   <section class="section wrap" style="border-top:1px solid var(--line);">
