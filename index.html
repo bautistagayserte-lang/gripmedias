@@ -711,6 +711,15 @@ const PRODUCTS = [
 const CATEGORY_ORDER = ["Remeras térmicas", "Calzas cortas", "Calzas largas", "Medias antideslizantes", "Pantorrilleras", "Mochilas de cuero", "Neceseres", "Sobres"];
 const CATEGORIES = CATEGORY_ORDER.filter((c) => PRODUCTS.some((p) => p.category === c));
 
+/* Recalcula la lista de categorías visibles: primero las de CATEGORY_ORDER (en ese orden) y
+   después, si el panel le asignó a algún producto una categoría que no figura ahí, esa también. */
+function rebuildCategories() {
+  const list = CATEGORY_ORDER.filter((c) => PRODUCTS.some((p) => p.category === c));
+  PRODUCTS.forEach((p) => { if (p.category && !list.includes(p.category)) list.push(p.category); });
+  CATEGORIES.length = 0;
+  list.forEach((c) => CATEGORIES.push(c));
+}
+
 /* ===================== sincronización con la API (opcional) =====================
    Mientras API_BASE_URL esté vacío, esto no hace nada y la tienda sigue
    funcionando 100% con el catálogo local de arriba (igual que hasta ahora).
@@ -735,6 +744,7 @@ function mergeApiProducts(apiProducts) {
     if (!local) return; // producto que todavía no tiene ficha/imágenes en el frontend
     local.price = apiP.price;
     local.comparePrice = apiP.comparePrice ?? null;
+    applyApiTexts(local, apiP);
     if (Array.isArray(apiP.colors) && apiP.colors.length) {
       local.colors = apiP.colors.map((c) => {
         const existing = (local.colors || []).find((lc) => lc.name === c.name);
@@ -745,6 +755,32 @@ function mergeApiProducts(apiProducts) {
     if (apiP.mode === "simple-status" && typeof apiP.available === "boolean") local.available = apiP.available;
   });
   applyApiVisibility(apiProducts);
+  rebuildCategories();
+  refreshCartTexts();
+}
+
+/* Nombre, marca, categoría y descripción vienen de la base (se editan desde el panel).
+   Se insertan en el HTML de la tienda, así que solo se aceptan textos sin < > ni comillas
+   dobles (el panel y el servidor ya los rechazan: esto es una segunda barrera). Si un valor
+   no es válido se conserva el que ya tenía el catálogo local. */
+function applyApiTexts(local, apiP) {
+  const safe = (v, max, quotes) => typeof v === "string" && v.length <= max && !/[<>`]/.test(v) && !(quotes && v.includes('"'));
+  if (safe(apiP.name, 100, true) && apiP.name.trim()) local.name = apiP.name.trim();
+  if (safe(apiP.category, 100, true) && apiP.category.trim()) local.category = apiP.category.trim();
+  if (apiP.brand === null || apiP.brand === "") local.brand = "";
+  else if (safe(apiP.brand, 60, true)) local.brand = apiP.brand.trim();
+  if (apiP.description === null || apiP.description === "") local.description = "";
+  else if (safe(apiP.description, 500, false)) local.description = apiP.description.trim();
+}
+
+// El carrito guarda una copia del nombre: se actualiza con el nombre vigente.
+function refreshCartTexts() {
+  let changed = false;
+  cart.forEach((l) => {
+    const p = PRODUCTS.find((x) => x.id === l.productId);
+    if (p && (l.name !== p.name || l.category !== p.category)) { l.name = p.name; l.category = p.category; changed = true; }
+  });
+  if (changed) { saveCart(cart); }
 }
 
 /* Productos desactivados desde el panel de administración.
@@ -761,8 +797,7 @@ function applyApiVisibility(apiProducts) {
   for (let i = PRODUCTS.length - 1; i >= 0; i--) {
     if (hiddenIds.includes(PRODUCTS[i].id)) PRODUCTS.splice(i, 1);
   }
-  CATEGORIES.length = 0;
-  CATEGORY_ORDER.filter((c) => PRODUCTS.some((p) => p.category === c)).forEach((c) => CATEGORIES.push(c));
+  rebuildCategories();
   const before = cart.length;
   cart = cart.filter((l) => !hiddenIds.includes(l.productId));
   if (cart.length !== before) {
@@ -954,7 +989,7 @@ function viewHome() {
   ${PRODUCTS.some((p) => p.id === "remera-termica-calcio") ? `
   <section class="section wrap" style="border-top:1px solid var(--line);">
     <div class="section-head">
-      <div><h2>Remeras térmicas en promo</h2><p>Remera térmica Calcio a $18.000 (antes $20.000)</p></div>
+      <div><h2>Remeras térmicas en promo</h2><p>${(() => { const rp = PRODUCTS.find((x) => x.id === "remera-termica-calcio"); const m = (n) => "$" + Number(n).toLocaleString("es-AR"); return `${rp.name} a ${m(rp.price)}${rp.comparePrice ? ` (antes ${m(rp.comparePrice)})` : ""}`; })()}</p></div>
       <a href="#/producto/remera-termica-calcio" class="btn btn-outline btn-sm">Ver producto</a>
     </div>
     <div class="grid">${PRODUCTS.filter(p=>p.id==="remera-termica-calcio").map(productCard).join("")}</div>
