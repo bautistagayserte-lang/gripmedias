@@ -1,0 +1,301 @@
+/* Panel de administración GRIP SPORTS — Etapa 3 (productos y stock).
+   Usa solo las funciones que expone admin.js (window.GSAdmin); no tiene acceso al token.
+   Todo el contenido dinámico se inserta con textContent (nunca innerHTML).
+   Las reglas (rangos, precio tachado > precio, stock desactualizado) las decide el servidor. */
+(function () {
+  "use strict";
+  var G = window.GSAdmin;
+  if (!G) return;
+  var $ = G.$, el = G.el, append = G.append, clear = G.clear, setMsg = G.setMsg, badge = G.badge, api = G.api;
+
+  var MODE_LABELS = {
+    "color-size-pending": "Stock por color (el talle todavía no se controla)",
+    "color-only": "Stock por color",
+    "color-qty": "Stock por color",
+    "simple-qty": "Producto único con cantidad",
+    "simple-status": "Producto único (la tienda muestra solo Disponible / Sin stock)"
+  };
+  var FIELD_LABELS = { precio: "Precio", precio_tachado: "Precio tachado", stock: "Stock" };
+  var LOW_STOCK = 2;
+
+  var products = [];
+  var listReq = 0, prodReq = 0;
+  var currentId = null;
+
+  function money(n) { return G.fmtMoney(n); }
+  function promoPct(p) {
+    if (p.comparePrice === null || p.comparePrice <= p.price) return null;
+    return Math.round((1 - p.price / p.comparePrice) * 100);
+  }
+  function stockBadge(p) {
+    if (p.stockTotal <= 0) return badge("Sin stock", "bad");
+    if (p.stockTotal <= LOW_STOCK) return badge(p.stockTotal + " · Últimas", "warn");
+    return badge(String(p.stockTotal), "ok");
+  }
+  function valueText(field, v) {
+    if (v === null || v === undefined) return "—";
+    if (field === "precio" || field === "precio_tachado") return money(Number(v));
+    return String(v);
+  }
+
+  // ---------- historial (compartido por listado y detalle) ----------
+  function renderHistory(ul, events, withProduct) {
+    clear(ul);
+    if (!events.length) { ul.appendChild(el("li", "", "Todavía no hay cambios registrados.")); return; }
+    events.forEach(function (e) {
+      var li = el("li");
+      var what = FIELD_LABELS[e.field] || e.field;
+      if (e.color) what += " (" + e.color + ")";
+      if (withProduct) what = (e.productName || e.productId) + " — " + what;
+      append(li, el("span", "when", G.fmtDateSec(e.at) + " · " + (e.actor || "—")),
+        el("span", "", what + ": " + valueText(e.field, e.from) + " → " + valueText(e.field, e.to)));
+      ul.appendChild(li);
+    });
+  }
+
+  // ---------- listado ----------
+  function matches(p, q, state) {
+    if (q) {
+      var hay = (p.name + " " + (p.brand || "") + " " + p.category).toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    if (state === "promo") return promoPct(p) !== null;
+    if (state === "out") return p.stockTotal <= 0;
+    if (state === "low") return p.stockTotal > 0 && p.stockTotal <= LOW_STOCK;
+    if (state === "inactive") return !p.active;
+    return true;
+  }
+
+  function renderList() {
+    var q = $("p-q").value.trim().toLowerCase();
+    var state = $("p-state").value;
+    var rows = products.filter(function (p) { return matches(p, q, state); });
+    var body = $("products-body");
+    clear(body);
+    $("products-count").textContent = rows.length + " de " + products.length + " productos";
+    if (!rows.length) {
+      var tr0 = el("tr"); var td0 = el("td", "empty", "No hay productos con ese filtro."); td0.colSpan = 6;
+      tr0.appendChild(td0); body.appendChild(tr0); return;
+    }
+    function cell(label, content, cls) {
+      var td = el("td", cls || "");
+      td.setAttribute("data-label", label);
+      if (typeof content === "string") td.textContent = content; else td.appendChild(content);
+      return td;
+    }
+    rows.forEach(function (p) {
+      var tr = el("tr");
+      var name = el("span", "");
+      name.appendChild(el("span", "code", p.name));
+      if (p.brand) name.appendChild(el("span", "sub", p.brand));
+      if (!p.active) name.appendChild(badge("Inactivo", "warn"));
+      var pct = promoPct(p);
+      var promo = pct === null ? "—" : (function () {
+        var s = el("span", ""); s.appendChild(badge("−" + pct + "%", "info"));
+        s.appendChild(el("span", "sub", "Tachado " + money(p.comparePrice))); return s;
+      })();
+      tr.appendChild(cell("Producto", name));
+      tr.appendChild(cell("Categoría", p.category));
+      tr.appendChild(cell("Precio", money(p.price)));
+      tr.appendChild(cell("Promo", promo));
+      tr.appendChild(cell("Stock", stockBadge(p)));
+      var a = el("a", "btn btn-small btn-ghost", "Editar");
+      a.href = "#producto/" + encodeURIComponent(p.id);
+      tr.appendChild(cell("", a, "cell-action"));
+      body.appendChild(tr);
+    });
+  }
+
+  function showList() {
+    var my = ++listReq;
+    setMsg($("products-msg"), "");
+    $("products-count").textContent = "Cargando… (si el servidor estaba inactivo, puede tardar hasta un minuto)";
+    api("/admin/products").then(function (r) {
+      if (my !== listReq) return;
+      if (G.handleExpired(r)) return;
+      if (!r.ok) { $("products-count").textContent = ""; setMsg($("products-msg"), r.data.error || "No se pudo cargar el listado.", true); return; }
+      products = r.data.products || [];
+      renderList();
+    }).catch(function () {
+      if (my !== listReq) return;
+      $("products-count").textContent = "";
+      setMsg($("products-msg"), "No se pudo conectar con el servidor. Probá de nuevo.", true);
+    });
+    api("/admin/catalog/history").then(function (r) {
+      if (my !== listReq || !r.ok) return;
+      renderHistory($("catalog-history"), r.data.events || [], true);
+    }).catch(function () {});
+  }
+
+  // ---------- detalle / edición ----------
+  function field(labelText, input, id) {
+    var wrap = el("div", "form-row");
+    var l = el("label", "", labelText); l.setAttribute("for", id);
+    input.id = id;
+    append(wrap, l, input);
+    return wrap;
+  }
+  function textInput(value, ph) {
+    var i = el("input"); i.type = "text"; i.inputMode = "decimal"; i.maxLength = 12; i.autocomplete = "off";
+    i.value = value === null || value === undefined ? "" : String(value);
+    if (ph) i.placeholder = ph;
+    return i;
+  }
+
+  function priceCard(p) {
+    var card = el("div", "card");
+    append(card, el("h2", "", "Precio y promo"));
+    append(card, el("p", "muted", "El precio de venta es el que se cobra. El precio tachado (opcional) es el valor “antes”: si lo cargás, la tienda muestra “Promo vigente”. El 10% por transferencia no se administra acá."));
+    var form = el("form"); form.noValidate = true;
+    var iPrice = textInput(p.price), iCompare = textInput(p.comparePrice, "Sin promo");
+    append(form, field("Precio de venta (ARS)", iPrice, "e-price"), field("Precio tachado (ARS, opcional)", iCompare, "e-compare"));
+    var preview = el("p", "hint");
+    function upd() {
+      var pr = Number(String(iPrice.value).replace(",", ".")), cp = String(iCompare.value).trim() === "" ? null : Number(String(iCompare.value).replace(",", "."));
+      if (cp !== null && pr > 0 && cp > pr) preview.textContent = "Promo: −" + Math.round((1 - pr / cp) * 100) + "% (se mostrará el precio tachado " + money(cp) + ").";
+      else if (cp !== null) preview.textContent = "El precio tachado tiene que ser mayor que el precio de venta.";
+      else preview.textContent = "Sin promo vigente.";
+    }
+    iPrice.addEventListener("input", upd); iCompare.addEventListener("input", upd); upd();
+    var msg = el("p", "msg", ""); msg.hidden = true; msg.setAttribute("role", "alert");
+    var save = el("button", "btn", "Guardar precios"); save.type = "submit";
+    var noPromo = el("button", "btn btn-ghost", "Quitar promo"); noPromo.type = "button";
+    noPromo.disabled = p.comparePrice === null;
+    append(form, preview, save, document.createTextNode(" "), noPromo, msg);
+
+    function send(body, confirmText) {
+      if (!window.confirm(confirmText)) return;
+      save.disabled = true; noPromo.disabled = true; setMsg(msg, "");
+      body.from = { price: p.price, comparePrice: p.comparePrice };
+      api("/admin/products/" + encodeURIComponent(p.id) + "/price", { method: "POST", body: body }).then(function (r) {
+        if (G.handleExpired(r)) return;
+        if (r.ok) {
+          renderProduct(r.data.product);
+          setMsg($("product-msg"), r.data.changed.length ? "Cambios guardados y registrados." : "No había cambios para guardar.", "ok");
+        } else {
+          save.disabled = false; noPromo.disabled = p.comparePrice === null;
+          setMsg(msg, r.data.error || "No se pudo guardar.", true);
+          if (r.status === 409) setTimeout(function () { loadProduct(p.id, r.data.error); }, 0);
+        }
+      }).catch(function () { save.disabled = false; noPromo.disabled = p.comparePrice === null; setMsg(msg, "No se pudo conectar con el servidor. Probá de nuevo.", true); });
+    }
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      send({ price: iPrice.value.trim(), comparePrice: iCompare.value.trim() === "" ? null : iCompare.value.trim() },
+        "¿Guardar estos precios para “" + p.name + "”?\n\nPrecio: " + money(p.price) + " → " + iPrice.value.trim() +
+        "\nPrecio tachado: " + (p.comparePrice === null ? "sin promo" : money(p.comparePrice)) + " → " + (iCompare.value.trim() || "sin promo") +
+        "\n\nEl cambio se ve en la tienda al recargarla.");
+    });
+    noPromo.addEventListener("click", function () {
+      send({ comparePrice: null }, "¿Quitar la promo vigente de “" + p.name + "”? El precio de venta no cambia.");
+    });
+    card.appendChild(form);
+    return card;
+  }
+
+  function stockCard(p) {
+    var card = el("div", "card");
+    append(card, el("h2", "", "Stock"));
+    append(card, el("p", "muted", (MODE_LABELS[p.mode] || "") + ". El stock baja solo cuando se hace una compra. Si cargás un número, reemplaza al actual."));
+    var msg = el("p", "msg", ""); msg.hidden = true; msg.setAttribute("role", "alert");
+    var wrap = el("div", "table-wrap"), table = el("table", "items-table"), head = el("thead"), hr = el("tr");
+    ["Variante", "Stock actual", "Nuevo stock", ""].forEach(function (t) { hr.appendChild(el("th", "", t)); });
+    head.appendChild(hr); table.appendChild(head);
+    var tb = el("tbody");
+    p.variants.forEach(function (v) {
+      var tr = el("tr");
+      function td(label, content) { var c = el("td"); c.setAttribute("data-label", label); if (typeof content === "string") c.textContent = content; else c.appendChild(content); tr.appendChild(c); return c; }
+      var label = v.color || "Único";
+      td("Variante", label);
+      td("Stock actual", String(v.stock));
+      var inp = el("input"); inp.type = "number"; inp.min = "0"; inp.max = "100000"; inp.step = "1"; inp.value = String(v.stock);
+      inp.setAttribute("aria-label", "Nuevo stock de " + label);
+      td("Nuevo stock", inp);
+      var actions = el("span", "");
+      var save = el("button", "btn btn-small", "Guardar"); save.type = "button";
+      var zero = el("button", "btn btn-small btn-ghost", "Marcar agotado"); zero.type = "button";
+      zero.disabled = v.stock === 0;
+      actions.appendChild(save); actions.appendChild(document.createTextNode(" ")); actions.appendChild(zero);
+      td("", actions).className = "cell-action";
+      function send(to) {
+        if (!/^\d+$/.test(String(to).trim())) { setMsg(msg, "Ingresá un número entero (0 o más).", true); return; }
+        to = Number(to);
+        if (to === v.stock) { setMsg(msg, "El stock ya es " + v.stock + ".", true); return; }
+        if (!window.confirm("¿Cambiar el stock de “" + p.name + "” (" + label + ") de " + v.stock + " a " + to + "?")) return;
+        save.disabled = true; zero.disabled = true; setMsg(msg, "");
+        api("/admin/products/" + encodeURIComponent(p.id) + "/stock", { method: "POST", body: { variantId: v.id, from: v.stock, to: to } }).then(function (r) {
+          if (G.handleExpired(r)) return;
+          if (r.ok) { renderProduct(r.data.product); setMsg($("product-msg"), "Stock guardado y registrado.", "ok"); }
+          else {
+            save.disabled = false; zero.disabled = v.stock === 0;
+            setMsg(msg, r.data.error || "No se pudo guardar.", true);
+            if (r.status === 409) setTimeout(function () { loadProduct(p.id, r.data.error); }, 0);
+          }
+        }).catch(function () { save.disabled = false; zero.disabled = v.stock === 0; setMsg(msg, "No se pudo conectar con el servidor. Probá de nuevo.", true); });
+      }
+      save.addEventListener("click", function () { send(inp.value); });
+      zero.addEventListener("click", function () { send("0"); });
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb); wrap.appendChild(table);
+    append(card, wrap, msg);
+    return card;
+  }
+
+  function renderProduct(p) {
+    currentId = p.id;
+    var root = $("product-detail");
+    clear(root);
+    var head = el("div", "card");
+    var top = el("div", "detail-head");
+    append(top, el("h1", "", p.name));
+    var bs = el("div", "badges");
+    bs.appendChild(badge(p.active ? "Activo" : "Inactivo", p.active ? "ok" : "warn"));
+    bs.appendChild(stockBadge(p));
+    top.appendChild(bs);
+    head.appendChild(top);
+    var kv = el("dl", "kv");
+    [["Categoría", p.category], ["Marca", p.brand || "—"], ["Código", p.id]].forEach(function (r) {
+      append(kv, el("dt", "", r[0]), el("dd", "", r[1]));
+    });
+    head.appendChild(kv);
+    head.appendChild(el("p", "readonly-note", "Nombre, descripción, categoría y estado activo no se editan en esta etapa."));
+    root.appendChild(head);
+    root.appendChild(priceCard(p));
+    root.appendChild(stockCard(p));
+    var hist = el("div", "card");
+    hist.appendChild(el("h2", "", "Historial de cambios"));
+    var ul = el("ul", "history");
+    renderHistory(ul, p.history || [], false);
+    hist.appendChild(ul);
+    root.appendChild(hist);
+  }
+
+  function loadProduct(id, notice) {
+    var my = ++prodReq;
+    setMsg($("product-msg"), notice || "", notice ? true : "");
+    if (!notice) clear($("product-detail"));
+    api("/admin/products/" + encodeURIComponent(id)).then(function (r) {
+      if (my !== prodReq) return;
+      if (G.handleExpired(r)) return;
+      if (!r.ok) { setMsg($("product-msg"), r.data.error || "No se pudo cargar el producto.", true); return; }
+      renderProduct(r.data.product);
+    }).catch(function () {
+      if (my !== prodReq) return;
+      setMsg($("product-msg"), "No se pudo conectar con el servidor. Probá de nuevo.", true);
+    });
+  }
+
+  function reset() {
+    listReq++; prodReq++; products = []; currentId = null;
+    clear($("products-body")); clear($("product-detail")); clear($("catalog-history"));
+    $("p-q").value = ""; $("p-state").value = "";
+    setMsg($("products-msg"), ""); setMsg($("product-msg"), "");
+  }
+
+  $("products-filters").addEventListener("submit", function (e) { e.preventDefault(); });
+  $("p-q").addEventListener("input", renderList);
+  $("p-state").addEventListener("change", renderList);
+
+  window.GSCatalog = Object.freeze({ showList: showList, showProduct: function (id) { loadProduct(id); }, reset: reset });
+})();
