@@ -105,6 +105,12 @@
   };
 
   function badge(text, kind) { return el("span", "badge" + (kind ? " " + kind : ""), text); }
+
+  // Puente de solo funciones para catalog.js (Etapa 3). No expone el token.
+  window.GSAdmin = Object.freeze({
+    $: $, el: el, append: append, clear: clear, setMsg: setMsg, badge: badge,
+    api: api, handleExpired: handleExpired, fmtMoney: fmtMoney, fmtDateSec: fmtDateSec
+  });
   function paymentBadge(p) {
     var kind = "";
     if (p.status === "payment_pending" || p.status === "preparing" || p.status === "shipped" || p.status === "completed") kind = "warn";
@@ -132,6 +138,7 @@
     storeClear();
     clearTimeout(idleTimer);
     ordersReq++; orderReq++; // descarta respuestas pendientes
+    if (window.GSCatalog) window.GSCatalog.reset();
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
     show("login");
     $("password").value = "";
@@ -156,7 +163,9 @@
     $("view-home").hidden = name !== "home";
     $("view-orders").hidden = name !== "orders";
     $("view-order").hidden = name !== "order";
-    setActiveNav(name === "order" ? "orders" : name);
+    $("view-products").hidden = name !== "products";
+    $("view-product").hidden = name !== "product";
+    setActiveNav(name === "order" ? "orders" : name === "product" ? "products" : name);
   }
 
   function route() {
@@ -165,6 +174,8 @@
     var m = /^pedido\/(\d{1,9})$/.exec(h);
     if (m) { showSection("order"); loadOrder(m[1]); }
     else if (h === "pedidos") { showSection("orders"); loadOrders(); }
+    else if (h === "productos") { showSection("products"); if (window.GSCatalog) window.GSCatalog.showList(); }
+    else if (/^producto\/[a-z0-9][a-z0-9-]{0,99}$/.test(h)) { showSection("product"); if (window.GSCatalog) window.GSCatalog.showProduct(h.slice(9)); }
     else { showSection("home"); }
     window.scrollTo(0, 0);
   }
