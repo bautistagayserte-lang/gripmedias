@@ -118,3 +118,5 @@ textarea{min-height:90px;resize:vertical;}
 /* ===== Etapa 3: productos y stock ===== */
 .items-table td input[type=number]{width:110px;padding:8px;}
 .items-table .cell-action .btn{margin:2px 4px 2px 0;}
+.products-table td[data-label="Promo"] .sub{white-space:nowrap;}
+.products-table .code{white-space:normal;}
