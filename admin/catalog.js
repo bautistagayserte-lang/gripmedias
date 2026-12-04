@@ -15,12 +15,13 @@
     "simple-qty": "Producto único con cantidad",
     "simple-status": "Producto único (la tienda muestra solo Disponible / Sin stock)"
   };
-  var FIELD_LABELS = { precio: "Precio", precio_tachado: "Precio tachado", stock: "Stock", activo: "Estado", nombre: "Nombre", descripcion: "Descripción", marca: "Marca", categoria: "Categoría" };
+  var FIELD_LABELS = { precio: "Precio", precio_tachado: "Precio tachado", stock: "Stock", activo: "Estado", nombre: "Nombre", descripcion: "Descripción", marca: "Marca", categoria: "Categoría", creado: "Producto creado" };
   var LOW_STOCK = 2;
 
   var products = [];
   var listReq = 0, prodReq = 0;
   var currentId = null;
+  var categories = [];
 
   function money(n) { return G.fmtMoney(n); }
   function promoPct(p) {
@@ -110,6 +111,7 @@
   }
 
   function showList() {
+    closeCreate();
     var my = ++listReq;
     setMsg($("products-msg"), "");
     $("products-count").textContent = "Cargando… (si el servidor estaba inactivo, puede tardar hasta un minuto)";
@@ -118,6 +120,7 @@
       if (G.handleExpired(r)) return;
       if (!r.ok) { $("products-count").textContent = ""; setMsg($("products-msg"), r.data.error || "No se pudo cargar el listado.", true); return; }
       products = r.data.products || [];
+      categories = r.data.categories || [];
       renderList();
     }).catch(function () {
       if (my !== listReq) return;
@@ -370,7 +373,137 @@
     });
   }
 
+  // ---------- alta de producto (paso 5) ----------
+  var MODE_CHOICES = [
+    ["color-only", "Por color (sin talle)"],
+    ["color-size-pending", "Por color, con talles informativos"],
+    ["color-qty", "Por color, con talle único"],
+    ["simple-qty", "Producto único con cantidad"],
+    ["simple-status", "Producto único (la tienda muestra Disponible / Sin stock)"]
+  ];
+  var MODE_HELP = {
+    "color-only": "Cada color tiene su propio stock. La tienda no muestra talle.",
+    "color-size-pending": "Cada color tiene su stock. Los talles se muestran en la tienda pero NO se controla stock por talle.",
+    "color-qty": "Cada color tiene su stock y la tienda muestra un talle único (por ejemplo “Talle único”).",
+    "simple-qty": "Un solo stock para todo el producto.",
+    "simple-status": "Cargás la cantidad real de unidades. La tienda muestra solo Disponible (más de 0) o Sin stock (0), y se puede comprar hasta 5 por pedido."
+  };
+  function closeCreate() {
+    var box = $("create-box");
+    if (!box) return;
+    clear(box); box.hidden = true;
+    var b = $("p-new"); if (b) b.hidden = false;
+  }
+  function openCreate() {
+    var box = $("create-box");
+    clear(box); box.hidden = false; $("p-new").hidden = true;
+    var card = el("div", "card");
+    append(card, el("h2", "", "Crear producto"));
+    append(card, el("p", "muted", "El producto se crea sin fotos (la tienda muestra “Foto próximamente”). Nombre y marca no admiten los símbolos < > ni comillas dobles. Por seguridad queda INACTIVO salvo que lo actives acá."));
+    var form = el("form"); form.noValidate = true;
+    var iName = el("input"); iName.type = "text"; iName.maxLength = 100; iName.autocomplete = "off";
+    var iBrand = el("input"); iBrand.type = "text"; iBrand.maxLength = 60; iBrand.autocomplete = "off";
+    var sCat = el("select");
+    var o0 = el("option", "", "Elegí una categoría…"); o0.value = ""; sCat.appendChild(o0);
+    categories.forEach(function (c) { var o = el("option", "", c.name); o.value = String(c.id); sCat.appendChild(o); });
+    var iDesc = el("textarea"); iDesc.maxLength = 500;
+    var iPrice = textInput("", "Ej: 22500");
+    var iCmp = textInput("", "Opcional");
+    var sMode = el("select");
+    var m0 = el("option", "", "Elegí el tipo…"); m0.value = ""; sMode.appendChild(m0);
+    MODE_CHOICES.forEach(function (m) { var o = el("option", "", m[1]); o.value = m[0]; sMode.appendChild(o); });
+    var modeHelp = el("p", "hint", "");
+    var sActive = el("select");
+    [["false", "Inactivo (oculto en la tienda)"], ["true", "Activo (visible y comprable)"]].forEach(function (a) { var o = el("option", "", a[1]); o.value = a[0]; sActive.appendChild(o); });
+    append(form, field("Nombre", iName, "n-name"), field("Marca (opcional)", iBrand, "n-brand"), field("Categoría", sCat, "n-cat"),
+      field("Descripción (opcional)", iDesc, "n-desc"), field("Precio de venta ($)", iPrice, "n-price"),
+      field("Precio anterior tachado ($, opcional)", iCmp, "n-cmp"), field("Tipo de producto", sMode, "n-mode"), modeHelp);
+
+    var variantBox = el("div", "");
+    append(form, variantBox);
+    append(form, field("Estado en la tienda", sActive, "n-active"));
+    var colorRows = [];
+    var iSizes = null, iTalle = null, iStock = null;
+    function addColorRow() {
+      var row = el("div", "form-row");
+      var n = el("input"); n.type = "text"; n.maxLength = 30; n.placeholder = "Nombre del color"; n.autocomplete = "off"; n.setAttribute("aria-label", "Nombre del color");
+      var h = el("input"); h.type = "color"; h.value = "#000000"; h.setAttribute("aria-label", "Color");
+      var st = textInput("", "Stock"); st.setAttribute("aria-label", "Stock inicial");
+      var rm = el("button", "btn btn-small btn-ghost", "Quitar"); rm.type = "button";
+      var item = { n: n, h: h, st: st, row: row };
+      rm.addEventListener("click", function () { colorRows = colorRows.filter(function (x) { return x !== item; }); row.remove(); });
+      row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center";
+      n.style.cssText = "flex:2 1 160px;min-width:0"; st.style.cssText = "flex:1 1 90px;min-width:0";
+      h.style.cssText = "width:56px;height:42px;padding:2px;flex:0 0 auto";
+      append(row, n, h, st, rm);
+      colorRows.push(item); colorsWrap.appendChild(row);
+    }
+    var colorsWrap = el("div", "");
+    function buildVariants() {
+      clear(variantBox); colorRows = []; iSizes = iTalle = iStock = null;
+      var mode = sMode.value;
+      modeHelp.textContent = MODE_HELP[mode] || "";
+      if (!mode) return;
+      if (mode.indexOf("color") === 0) {
+        append(variantBox, el("h3", "", "Colores y stock inicial"));
+        colorsWrap = el("div", ""); variantBox.appendChild(colorsWrap);
+        addColorRow();
+        var add = el("button", "btn btn-small btn-ghost", "+ Agregar color"); add.type = "button";
+        add.addEventListener("click", function () { if (colorRows.length < 12) addColorRow(); });
+        variantBox.appendChild(add);
+        if (mode === "color-size-pending") { iSizes = el("input"); iSizes.type = "text"; iSizes.maxLength = 80; iSizes.placeholder = "Ej: S, M, L, XL"; variantBox.appendChild(field("Talles (separados por coma)", iSizes, "n-sizes")); }
+        if (mode === "color-qty") { iTalle = el("input"); iTalle.type = "text"; iTalle.maxLength = 30; iTalle.placeholder = "Ej: Talle único"; variantBox.appendChild(field("Talle único", iTalle, "n-talle")); }
+      } else {
+        iStock = textInput("", "Ej: 10"); variantBox.appendChild(field("Stock inicial (unidades reales)", iStock, "n-stock"));
+      }
+    }
+    sMode.addEventListener("change", buildVariants);
+    var msg = el("p", "msg", ""); msg.hidden = true; msg.setAttribute("role", "alert");
+    var save = el("button", "btn", "Crear producto"); save.type = "submit";
+    var cancel = el("button", "btn btn-ghost", "Cancelar"); cancel.type = "button"; cancel.style.marginLeft = "8px";
+    cancel.addEventListener("click", closeCreate);
+    append(form, save, cancel, msg);
+    function squash(t) { return String(t).replace(/\s+/g, " ").trim(); }
+    function stk(v) { var t = String(v).trim(); return /^\d{1,7}$/.test(t) ? Number(t) : t; }
+    function num(v) { var t = String(v).trim().replace(/\./g, "").replace(",", "."); return t; }
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var mode = sMode.value;
+      var body = { name: squash(iName.value), brand: squash(iBrand.value), description: squash(iDesc.value),
+        categoryId: sCat.value ? Number(sCat.value) : 0, mode: mode, price: num(iPrice.value), active: sActive.value === "true" };
+      if (!body.name) { setMsg(msg, "Escribí el nombre.", true); return; }
+      if (!sCat.value) { setMsg(msg, "Elegí una categoría.", true); return; }
+      if (!mode) { setMsg(msg, "Elegí el tipo de producto.", true); return; }
+      if (iCmp.value.trim() !== "") body.comparePrice = num(iCmp.value);
+      var stockLines = [];
+      if (mode.indexOf("color") === 0) {
+        body.colors = colorRows.map(function (c) { return { name: squash(c.n.value), hex: c.h.value, stock: stk(c.st.value) }; });
+        body.colors.forEach(function (c) { stockLines.push(c.name + ": " + c.stock); });
+        if (mode === "color-size-pending") body.sizes = iSizes.value.split(",").map(squash).filter(Boolean);
+        if (mode === "color-qty") body.talle = squash(iTalle.value);
+      } else { body.stock = stk(iStock.value); stockLines.push("Stock: " + body.stock + (mode === "simple-status" ? (body.stock === 0 ? " (la tienda muestra Sin stock)" : " (la tienda muestra Disponible)") : "")); }
+      var catName = sCat.options[sCat.selectedIndex].text;
+      var txt = "¿Crear este producto?\n\n" + body.name + (body.brand ? " (" + body.brand + ")" : "") + "\nCategoría: " + catName +
+        "\nPrecio: " + body.price + (body.comparePrice ? " (antes " + body.comparePrice + ")" : "") +
+        "\nTipo: " + (MODE_CHOICES.filter(function (m) { return m[0] === mode; })[0][1]) +
+        "\n" + stockLines.join("\n") + (body.sizes ? "\nTalles: " + body.sizes.join(", ") : "") + (body.talle ? "\nTalle: " + body.talle : "") +
+        "\nEstado: " + (body.active ? "ACTIVO (se muestra y se puede comprar)" : "inactivo (oculto)") +
+        "\n\nEl código del producto no se puede cambiar después.";
+      if (!window.confirm(txt)) return;
+      save.disabled = true; setMsg(msg, "");
+      api("/admin/products", { method: "POST", body: body }).then(function (r) {
+        if (G.handleExpired(r)) return;
+        if (r.ok) { closeCreate(); location.hash = "#producto/" + encodeURIComponent(r.data.product.id); }
+        else { save.disabled = false; setMsg(msg, r.data.error || "No se pudo crear el producto.", true); }
+      }).catch(function () { save.disabled = false; setMsg(msg, "No se pudo conectar con el servidor. Probá de nuevo.", true); });
+    });
+    card.appendChild(form); box.appendChild(card);
+    iName.focus();
+  }
+  $("p-new").addEventListener("click", openCreate);
+
   function reset() {
+    closeCreate();
     listReq++; prodReq++; products = []; currentId = null;
     clear($("products-body")); clear($("product-detail")); clear($("catalog-history"));
     $("p-q").value = ""; $("p-state").value = "";
