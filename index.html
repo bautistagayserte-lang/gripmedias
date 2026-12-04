@@ -741,14 +741,21 @@ async function loadCatalogFromAPI() {
 function mergeApiProducts(apiProducts) {
   apiProducts.forEach((apiP) => {
     const local = PRODUCTS.find((p) => p.id === apiP.id);
-    if (!local) return; // producto que todavía no tiene ficha/imágenes en el frontend
+    if (!local) {
+      // Producto creado desde el panel (no existe en el catálogo local): se arma desde la API,
+      // sin fotos ("Foto próximamente"). Si algún dato no pasa la validación, se ignora.
+      const built = buildProductFromApi(apiP);
+      if (built) PRODUCTS.push(built);
+      return;
+    }
     local.price = apiP.price;
     local.comparePrice = apiP.comparePrice ?? null;
     applyApiTexts(local, apiP);
     if (Array.isArray(apiP.colors) && apiP.colors.length) {
       local.colors = apiP.colors.map((c) => {
         const existing = (local.colors || []).find((lc) => lc.name === c.name);
-        return { name: c.name, hex: c.hex || (existing && existing.hex) || "#999999", stockTotal: c.stockTotal };
+        const hex = typeof c.hex === "string" && /^#[0-9A-Fa-f]{6}$/.test(c.hex) ? c.hex : null;
+        return { name: c.name, hex: hex || (existing && existing.hex) || "#999999", stockTotal: c.stockTotal };
       });
     }
     if (apiP.mode === "simple-qty" && typeof apiP.stockTotal === "number") local.stockTotal = apiP.stockTotal;
@@ -757,6 +764,49 @@ function mergeApiProducts(apiProducts) {
   applyApiVisibility(apiProducts);
   rebuildCategories();
   refreshCartTexts();
+}
+
+/* Arma un producto de la tienda a partir de los datos de la API (productos creados en el panel).
+   Estos datos se insertan en el HTML, así que se validan de forma estricta (segunda barrera,
+   el servidor ya los valida): código, modo, textos sin < > ` ni comillas, colores #RRGGBB,
+   talles y números. Devuelve null si algo no es válido. */
+function buildProductFromApi(a) {
+  try {
+    const MODES = ["color-size-pending", "color-only", "color-qty", "simple-qty", "simple-status"];
+    const txt = (v, max, quotes) => typeof v === "string" && v.trim() !== "" && v.length <= max && !/[<>`\u0000-\u001f]/.test(v) && !(quotes && v.includes('"'));
+    const num = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 99999999;
+    if (!a || typeof a.id !== "string" || !/^[a-z0-9][a-z0-9-]{0,99}$/.test(a.id)) return null;
+    if (!MODES.includes(a.mode)) return null;
+    if (!txt(a.name, 100, true) || !txt(a.category, 100, true)) return null;
+    if (!num(a.price) || a.price <= 0) return null;
+    if (a.brand != null && a.brand !== "" && !txt(a.brand, 60, true)) return null;
+    if (a.description != null && a.description !== "" && !txt(a.description, 500, false)) return null;
+    const p = {
+      id: a.id, category: a.category.trim(), brand: a.brand ? a.brand.trim() : null, name: a.name.trim(),
+      mode: a.mode, price: a.price, comparePrice: num(a.comparePrice) && a.comparePrice > a.price ? a.comparePrice : null,
+      description: a.description ? a.description.trim() : "", gallery: [],
+    };
+    if (a.mode.startsWith("color")) {
+      if (!Array.isArray(a.colors) || !a.colors.length || a.colors.length > 12) return null;
+      p.colors = [];
+      for (const c of a.colors) {
+        if (!c || !txt(c.name, 30, true) || !/^#[0-9A-Fa-f]{6}$/.test(c.hex || "") || !num(c.stockTotal)) return null;
+        p.colors.push({ name: c.name.trim(), hex: c.hex, stockTotal: c.stockTotal });
+      }
+      if (a.mode === "color-size-pending") {
+        if (!Array.isArray(a.sizes) || !a.sizes.length || a.sizes.length > 10 || !a.sizes.every((z) => typeof z === "string" && /^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ][A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ./ -]{0,9}$/.test(z))) return null;
+        p.sizes = a.sizes.slice();
+      }
+      if (a.mode === "color-qty") { if (!txt(a.talle, 30, true)) return null; p.talle = a.talle.trim(); }
+    } else if (a.mode === "simple-qty") {
+      if (!num(a.stockTotal)) return null;
+      p.stockTotal = a.stockTotal;
+    } else {
+      if (typeof a.available !== "boolean") return null;
+      p.available = a.available;
+    }
+    return p;
+  } catch (e) { return null; }
 }
 
 /* Nombre, marca, categoría y descripción vienen de la base (se editan desde el panel).
