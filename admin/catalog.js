@@ -15,7 +15,7 @@
     "simple-qty": "Producto único con cantidad",
     "simple-status": "Producto único (la tienda muestra solo Disponible / Sin stock)"
   };
-  var FIELD_LABELS = { precio: "Precio", precio_tachado: "Precio tachado", stock: "Stock", activo: "Estado", nombre: "Nombre", descripcion: "Descripción", marca: "Marca", categoria: "Categoría", creado: "Producto creado" };
+  var FIELD_LABELS = { precio: "Precio", precio_tachado: "Precio tachado", stock: "Stock", activo: "Estado", nombre: "Nombre", descripcion: "Descripción", marca: "Marca", categoria: "Categoría", creado: "Producto creado", eliminado: "Producto eliminado", stock_talle: "Stock por talle", talles: "Talles", talle: "Talle único", variante: "Color", color_nombre: "Nombre del color", color_hex: "Tono del color", foto: "Foto", foto_principal: "Foto principal", foto_orden: "Orden de fotos", foto_color: "Color de la foto" };
   var LOW_STOCK = 2;
 
   var products = [];
@@ -292,7 +292,13 @@
       function td(label, content) { var c = el("td"); c.setAttribute("data-label", label); if (typeof content === "string") c.textContent = content; else c.appendChild(content); tr.appendChild(c); return c; }
       var label = v.color || "Único";
       td("Variante", label);
-      td("Stock actual", String(v.stock));
+      td("Stock actual", String(v.stock) + (v.sizeStock ? " (por talle)" : ""));
+      if (v.sizeStock) {
+        td("Nuevo stock", "Se edita en “Stock por talle”");
+        td("", "").className = "cell-action";
+        tb.appendChild(tr);
+        return;
+      }
       var inp = el("input"); inp.type = "number"; inp.min = "0"; inp.max = "100000"; inp.step = "1"; inp.value = String(v.stock);
       inp.setAttribute("aria-label", "Nuevo stock de " + label);
       td("Nuevo stock", inp);
@@ -344,12 +350,21 @@
       append(kv, el("dt", "", r[0]), el("dd", "", r[1]));
     });
     head.appendChild(kv);
-    head.appendChild(el("p", "readonly-note", "Las fotos todavía no se editan desde el panel."));
     root.appendChild(head);
     root.appendChild(detailsCard(p));
     root.appendChild(visibilityCard(p));
     root.appendChild(priceCard(p));
     root.appendChild(stockCard(p));
+    if (window.GSCatalogExtra) {
+      window.GSCatalogExtra.cards(p, {
+        render: function (prod, okText) { renderProduct(prod); if (okText) setMsg($("product-msg"), okText, "ok"); },
+        reload: function (id, notice) { loadProduct(id, notice); },
+        deleted: function (prod) {
+          location.hash = "#productos";
+          setTimeout(function () { setMsg($("products-msg"), "Producto “" + prod.name + "” eliminado y registrado en el historial.", "ok"); }, 0);
+        }
+      }).forEach(function (c) { root.appendChild(c); });
+    }
     var hist = el("div", "card");
     hist.appendChild(el("h2", "", "Historial de cambios"));
     var ul = el("ul", "history");
