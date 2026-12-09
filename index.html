@@ -755,15 +755,58 @@ function mergeApiProducts(apiProducts) {
       local.colors = apiP.colors.map((c) => {
         const existing = (local.colors || []).find((lc) => lc.name === c.name);
         const hex = typeof c.hex === "string" && /^#[0-9A-Fa-f]{6}$/.test(c.hex) ? c.hex : null;
-        return { name: c.name, hex: hex || (existing && existing.hex) || "#999999", stockTotal: c.stockTotal };
+        return { name: c.name, hex: hex || (existing && existing.hex) || "#999999", stockTotal: c.stockTotal, sizeStock: null };
       });
     }
+    // Paso 6: talles, stock por talle, talle único y fotos del panel (todo validado)
+    if (local.mode === "color-size-pending" && apiP.mode === "color-size-pending") {
+      const sz = parseApiSizes(apiP.sizes);
+      if (sz) local.sizes = sz;
+      (local.colors || []).forEach((c) => {
+        const src = (apiP.colors || []).find((x) => x && x.name === c.name);
+        c.sizeStock = src ? parseSizeStock(src.sizeStock, local.sizes) : null;
+      });
+    }
+    if (local.mode === "color-qty" && typeof apiP.talle === "string" && apiP.talle.trim() && apiP.talle.length <= 30 && !/[<>`"]/.test(apiP.talle)) local.talle = apiP.talle.trim();
+    const apiImgs = parseApiImages(apiP, (local.colors || []).map((c) => c.name));
+    if (apiImgs) local.gallery = apiImgs;
     if (apiP.mode === "simple-qty" && typeof apiP.stockTotal === "number") local.stockTotal = apiP.stockTotal;
     if (apiP.mode === "simple-status" && typeof apiP.available === "boolean") local.available = apiP.available;
   });
   applyApiVisibility(apiProducts);
   rebuildCategories();
   refreshCartTexts();
+}
+
+/* Fotos (Cloudinary) y stock por talle que vienen de la API. Se insertan en el HTML, así que se
+   validan de forma estricta: solo URLs https://res.cloudinary.com/<cuenta>/image/upload/v<n>/gripsports/<producto>/<id>.<jpg|png|webp>,
+   talles con caracteres seguros y números enteros. Lo que no pasa se ignora. */
+const CLOUD_IMG_RE = /^https:\/\/res\.cloudinary\.com\/[A-Za-z0-9_-]+\/image\/upload\/v\d+\/gripsports\/[a-z0-9-]+\/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)$/;
+const SAFE_SIZE_RE = /^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ][A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ./ -]{0,9}$/;
+function cloudImgSrc(url, w) { return url.replace("/image/upload/", "/image/upload/f_auto,q_auto,c_limit,w_" + w + "/"); }
+function parseApiImages(a, colorNames) {
+  if (!a || !Array.isArray(a.images)) return null;
+  const out = [];
+  a.images.slice(0, 10).forEach((im) => {
+    if (!im || typeof im.url !== "string" || !CLOUD_IMG_RE.test(im.url)) return;
+    const color = typeof im.color === "string" && colorNames.includes(im.color) ? im.color : null;
+    out.push({ src: cloudImgSrc(im.url, 1100), color });
+  });
+  return out.length ? out : null;
+}
+function parseApiSizes(list) {
+  if (!Array.isArray(list) || !list.length || list.length > 10) return null;
+  return list.every((z) => typeof z === "string" && SAFE_SIZE_RE.test(z)) && new Set(list).size === list.length ? list.slice() : null;
+}
+function parseSizeStock(obj, sizes) {
+  if (!obj || typeof obj !== "object" || Array.isArray(obj) || !sizes) return null;
+  const out = {};
+  for (const z of sizes) {
+    const n = Object.prototype.hasOwnProperty.call(obj, z) ? obj[z] : undefined;
+    if (!Number.isInteger(n) || n < 0 || n > 1000000) return null;
+    out[z] = n;
+  }
+  return out;
 }
 
 /* Arma un producto de la tienda a partir de los datos de la API (productos creados en el panel).
@@ -794,8 +837,10 @@ function buildProductFromApi(a) {
         p.colors.push({ name: c.name.trim(), hex: c.hex, stockTotal: c.stockTotal });
       }
       if (a.mode === "color-size-pending") {
-        if (!Array.isArray(a.sizes) || !a.sizes.length || a.sizes.length > 10 || !a.sizes.every((z) => typeof z === "string" && /^[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ][A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ./ -]{0,9}$/.test(z))) return null;
-        p.sizes = a.sizes.slice();
+        const sz = parseApiSizes(a.sizes);
+        if (!sz) return null;
+        p.sizes = sz;
+        p.colors.forEach((c, i) => { c.sizeStock = parseSizeStock(a.colors[i].sizeStock, p.sizes); });
       }
       if (a.mode === "color-qty") { if (!txt(a.talle, 30, true)) return null; p.talle = a.talle.trim(); }
     } else if (a.mode === "simple-qty") {
@@ -805,6 +850,8 @@ function buildProductFromApi(a) {
       if (typeof a.available !== "boolean") return null;
       p.available = a.available;
     }
+    const imgs = parseApiImages(a, (p.colors || []).map((c) => c.name));
+    if (imgs) p.gallery = imgs;
     return p;
   } catch (e) { return null; }
 }
@@ -1215,7 +1262,7 @@ function viewProduct(id) {
       <div class="size-row" id="size-row">
         ${p.sizes.map((s) => `<button class="size-btn" data-size="${s}">${s}</button>`).join("")}
       </div>
-      <div class="stock-note">El stock específico por talle todavía no fue informado. Vamos a confirmar la disponibilidad exacta de tu talle antes de despachar el pedido.</div>
+      <div class="stock-note" id="size-note">El stock específico por talle todavía no fue informado. Vamos a confirmar la disponibilidad exacta de tu talle antes de despachar el pedido.</div>
     `;
   } else if (p.mode === "color-only") {
     selectorHtml = `
@@ -1287,6 +1334,7 @@ function pdMaxQty() {
   if (!p) return 1;
   if (p.mode === "color-size-pending" || p.mode === "color-only" || p.mode === "color-qty") {
     const c = p.colors.find((x) => x.name === pdState.color);
+    if (c && p.mode === "color-size-pending" && c.sizeStock) return pdState.size ? Math.max(1, c.sizeStock[pdState.size] || 0) : 1;
     return c ? c.stockTotal : 1;
   }
   if (p.mode === "simple-qty") return p.stockTotal;
@@ -1337,11 +1385,34 @@ function pdRefreshUI() {
   let statusHtml = "";
 
   if (p.mode === "color-size-pending") {
+    const selC = pdState.color ? p.colors.find((x) => x.name === pdState.color) : null;
+    const tracked = !!(selC && selC.sizeStock);
+    // Talles agotados (solo si el color tiene stock por talle): se deshabilitan
+    document.querySelectorAll("#size-row .size-btn").forEach((b) => {
+      const out = tracked && (selC.sizeStock[b.dataset.size] || 0) <= 0;
+      b.disabled = out;
+      b.title = out ? "Sin stock" : "";
+      if (out && pdState.size === b.dataset.size) { pdState.size = null; b.classList.remove("sel"); }
+    });
+    const noteEl = document.getElementById("size-note");
+    if (noteEl) noteEl.style.display = (selC ? tracked : p.colors.every((x) => x.sizeStock)) ? "none" : "";
     ready = !!pdState.color && !!pdState.size;
     if (pdState.color) {
-      const c = p.colors.find((x) => x.name === pdState.color);
-      const st = stockState(c.stockTotal);
-      statusHtml = `<span class="badge ${st.cls}" style="position:static;display:inline-block;">${st.label}</span> <span style="font-size:.82rem;color:var(--ink-soft);">(${c.stockTotal} unidades totales en ${c.name}, talle a confirmar)</span>`;
+      const c = selC;
+      if (tracked) {
+        if (pdState.size) {
+          const n = c.sizeStock[pdState.size] || 0;
+          const st = stockState(n);
+          statusHtml = `<span class="badge ${st.cls}" style="position:static;display:inline-block;">${st.label}</span> <span style="font-size:.82rem;color:var(--ink-soft);">(${n} unidad${n === 1 ? "" : "es"} en talle ${pdState.size})</span>`;
+          ready = ready && n > 0;
+        } else {
+          const st = stockState(c.stockTotal);
+          statusHtml = `<span class="badge ${st.cls}" style="position:static;display:inline-block;">${st.label}</span> <span style="font-size:.82rem;color:var(--ink-soft);">(elegí un talle para ver su stock)</span>`;
+        }
+      } else {
+        const st = stockState(c.stockTotal);
+        statusHtml = `<span class="badge ${st.cls}" style="position:static;display:inline-block;">${st.label}</span> <span style="font-size:.82rem;color:var(--ink-soft);">(${c.stockTotal} unidades totales en ${c.name}, talle a confirmar)</span>`;
+      }
     }
   } else if (p.mode === "color-only") {
     ready = !!pdState.color;
