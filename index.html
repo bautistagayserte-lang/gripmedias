@@ -515,7 +515,7 @@ const CONFIG = {
   shippingPrices: { sucursal: 8500, domicilio: 11000, retiro: 0 },
   locations: ["Victoria, Entre Ríos", "Rosario, Santa Fe"],
   pickupAddressPlaceholder: "Dirección exacta a confirmar (punto de retiro a coordinar por WhatsApp)",
-  transfer: { alias: "bautigaysert", cvu: "0000003100063598334265" },
+  transfer: { alias: "gripsports.ar", cvu: "0000003100075007687491", holder: "Bautista Gaysert", mpLink: "https://mpago.la/1BFuFGb" },
   noReturns: "No se realizan cambios ni devoluciones.",
   about: "GRIP SPORTS es un emprendimiento dedicado a la venta de indumentaria y accesorios deportivos, incluyendo medias, pantorrilleras, prendas térmicas, calzas y accesorios. La marca busca ofrecer productos deportivos y accesorios con una estética cuidada y una experiencia de compra simple y moderna.",
 };
@@ -1609,6 +1609,8 @@ function viewCheckout() {
             <div id="transfer-details" style="display:none;" class="transfer-box">
               <strong>Alias:</strong> ${CONFIG.transfer.alias}
               <strong>CVU:</strong> ${CONFIG.transfer.cvu}
+              <strong>Titular:</strong> ${CONFIG.transfer.holder}
+              <strong>Link de Mercado Pago:</strong> <a href="${CONFIG.transfer.mpLink}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${CONFIG.transfer.mpLink}</a>
               <p style="margin:8px 0 0;">Monto a transferir: <strong id="transfer-amount">—</strong></p>
               <p style="margin:6px 0 0;font-size:.8rem;">Tu pedido queda como <em>"Pago por transferencia pendiente de acreditación"</em> hasta que confirmemos la recepción.</p>
             </div>
@@ -1877,6 +1879,8 @@ function renderOrderConfirmation({ orderCode, subtotal, buyer, shipping, statusL
         Pedido <strong>${orderCode}</strong> registrado como "${statusLabel}".<br>
         <strong>Alias:</strong> ${CONFIG.transfer.alias}<br>
         <strong>CVU:</strong> ${CONFIG.transfer.cvu}<br>
+        <strong>Titular:</strong> ${CONFIG.transfer.holder}<br>
+        <strong>Link de Mercado Pago:</strong> <a href="${CONFIG.transfer.mpLink}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${CONFIG.transfer.mpLink}</a><br>
         ${hasReal ? `Productos: ${fmtPrice(subtotal)}<br>Envío: ${shippingLabel}<br>${backendDiscount > 0 ? `Descuento transferencia (10%): −${fmtPrice(backendDiscount)}<br>` : ""}Monto a transferir: <strong>${fmtPrice(backendTotal)}</strong>`
           : `Monto: <strong>${fmtPrice(subtotal)}</strong> ${shipping.method !== "retiro" ? "+ envío " + fmtPrice(CONFIG.shippingPrices[shipping.method]) : ""}`}
       </div>`;
@@ -1978,7 +1982,7 @@ function viewInfo(page) {
       title: "Medios de pago",
       html: `
         <div class="info-block"><h3>Mercado Pago</h3><p>Pago online con tarjeta, dinero en cuenta o efectivo. Al confirmar el pedido te llevamos a Mercado Pago para completar el pago de forma segura.</p></div>
-        <div class="info-block"><h3>Transferencia bancaria</h3><p>Alias: <strong>${CONFIG.transfer.alias}</strong><br>CVU: <strong>${CONFIG.transfer.cvu}</strong></p><p>El pedido queda pendiente de acreditación hasta confirmar la recepción del pago.</p></div>`,
+        <div class="info-block"><h3>Transferencia bancaria</h3><p>Alias: <strong>${CONFIG.transfer.alias}</strong><br>CVU: <strong>${CONFIG.transfer.cvu}</strong><br>Titular: <strong>${CONFIG.transfer.holder}</strong><br>Link de Mercado Pago: <a href="${CONFIG.transfer.mpLink}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${CONFIG.transfer.mpLink}</a></p><p>El pedido queda pendiente de acreditación hasta confirmar la recepción del pago.</p></div>`,
     },
     nosotros: {
       title: "Quiénes somos",
