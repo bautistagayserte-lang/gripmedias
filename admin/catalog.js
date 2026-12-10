@@ -430,7 +430,39 @@
     var modeHelp = el("p", "hint", "");
     var sActive = el("select");
     [["false", "Inactivo (oculto en la tienda)"], ["true", "Activo (visible y comprable)"]].forEach(function (a) { var o = el("option", "", a[1]); o.value = a[0]; sActive.appendChild(o); });
-    append(form, field("Nombre", iName, "n-name"), field("Marca (opcional)", iBrand, "n-brand"), field("Categoría", sCat, "n-cat"),
+    // Nueva categoría (solo crear): se guarda en la base y aparece en este selector y en el de edición.
+    var catBox = el("div", "");
+    var btnNewCat = el("button", "btn btn-small btn-ghost", "+ Nueva categoría"); btnNewCat.type = "button"; btnNewCat.id = "n-cat-new";
+    var newCatWrap = el("div", ""); newCatWrap.hidden = true; newCatWrap.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px";
+    var iNewCat = el("input"); iNewCat.type = "text"; iNewCat.maxLength = 40; iNewCat.autocomplete = "off"; iNewCat.id = "n-cat-name";
+    iNewCat.placeholder = "Nombre de la categoría"; iNewCat.setAttribute("aria-label", "Nombre de la nueva categoría"); iNewCat.style.cssText = "flex:2 1 200px;min-width:0";
+    var btnSaveCat = el("button", "btn btn-small", "Crear categoría"); btnSaveCat.type = "button"; btnSaveCat.id = "n-cat-save";
+    var btnCancelCat = el("button", "btn btn-small btn-ghost", "Cancelar"); btnCancelCat.type = "button";
+    var catMsg = el("p", "hint"); catMsg.id = "n-cat-msg";
+    append(newCatWrap, iNewCat, btnSaveCat, btnCancelCat);
+    append(catBox, sCat, btnNewCat, newCatWrap, catMsg);
+    var catRow = el("div", "form-row"); var catLbl = el("label", "", "Categoría"); catLbl.setAttribute("for", "n-cat"); sCat.id = "n-cat"; append(catRow, catLbl, catBox);
+    catMsg.hidden = true;
+    btnNewCat.addEventListener("click", function () { newCatWrap.hidden = false; btnNewCat.hidden = true; iNewCat.focus(); });
+    btnCancelCat.addEventListener("click", function () { newCatWrap.hidden = true; btnNewCat.hidden = false; iNewCat.value = ""; setMsg(catMsg, "", false); });
+    btnSaveCat.addEventListener("click", function () {
+      var nm = iNewCat.value.replace(/\s+/g, " ").trim();
+      if (nm.length < 2) { setMsg(catMsg, "Escribí el nombre de la categoría (mínimo 2 caracteres).", true); return; }
+      if (!window.confirm("¿Crear la categoría “" + nm + "”?\n\nQueda disponible al crear y editar productos. Los productos existentes no se modifican.")) return;
+      btnSaveCat.disabled = true; setMsg(catMsg, "Creando…", "ok");
+      api("/admin/categories", { method: "POST", body: { name: nm } }).then(function (r) {
+        btnSaveCat.disabled = false;
+        if (G.handleExpired(r)) return;
+        if (!r.ok) { setMsg(catMsg, r.data.error || "No se pudo crear la categoría.", true); return; }
+        categories = r.data.categories || categories;
+        clear(sCat);
+        var z = el("option", "", "Elegí una categoría…"); z.value = ""; sCat.appendChild(z);
+        categories.forEach(function (c) { var o = el("option", "", c.name); o.value = String(c.id); if (c.id === r.data.category.id) o.selected = true; sCat.appendChild(o); });
+        iNewCat.value = ""; newCatWrap.hidden = true; btnNewCat.hidden = false;
+        setMsg(catMsg, "Categoría “" + r.data.category.name + "” creada y seleccionada.", "ok");
+      }).catch(function () { btnSaveCat.disabled = false; setMsg(catMsg, "No se pudo conectar con el servidor. Probá de nuevo.", true); });
+    });
+    append(form, field("Nombre", iName, "n-name"), field("Marca (opcional)", iBrand, "n-brand"), catRow,
       field("Descripción (opcional)", iDesc, "n-desc"), field("Precio de venta ($)", iPrice, "n-price"),
       field("Precio anterior tachado ($, opcional)", iCmp, "n-cmp"), field("Tipo de producto", sMode, "n-mode"), modeHelp);
 
