@@ -42,6 +42,12 @@
       <a href="#inicio" data-nav="home">Inicio</a>
       <a href="#pedidos" data-nav="orders">Pedidos</a>
       <a href="#productos" data-nav="products">Productos</a>
+      <a href="#estadisticas" data-nav="estadisticas">Estadísticas</a>
+      <a href="#ofertas" data-nav="ofertas">Ofertas</a>
+      <a href="#cupones" data-nav="cupones">Cupones</a>
+      <a href="#carritos" data-nav="carritos">Carritos</a>
+      <a href="#avisos" data-nav="avisos">Avisos</a>
+      <a href="#seo" data-nav="seo">SEO</a>
     </nav>
 
     <!-- INICIO -->
@@ -60,8 +66,12 @@
         <ul class="soon">
           <li><a href="#pedidos" class="link-strong">Pedidos</a> <span class="tag tag-live">Disponible</span></li>
           <li><a href="#productos" class="link-strong">Productos y stock</a> <span class="tag tag-live">Disponible</span></li>
-          <li>Fotografías <span class="tag">Próximamente</span></li>
-          <li>Envíos y descuentos <span class="tag">Próximamente</span></li>
+          <li><a href="#estadisticas" class="link-strong">Estadísticas de ventas</a> <span class="tag tag-live">Disponible</span></li>
+          <li><a href="#ofertas" class="link-strong">Ofertas programadas</a> <span class="tag tag-live">Disponible</span></li>
+          <li><a href="#cupones" class="link-strong">Cupones de descuento</a> <span class="tag tag-live">Disponible</span></li>
+          <li><a href="#avisos" class="link-strong">Avisos</a> <span class="tag tag-live">Disponible</span></li>
+          <li><a href="#carritos" class="link-strong">Carritos abandonados</a> <span class="tag tag-live">Disponible</span></li>
+          <li><a href="#seo" class="link-strong">SEO (páginas para Google)</a> <span class="tag tag-live">Disponible</span></li>
         </ul>
       </div>
 
@@ -178,6 +188,9 @@
     </div>
 
     <!-- DETALLE / EDICIÓN DE UN PRODUCTO -->
+    <!-- ESTADÍSTICAS, OFERTAS, CUPONES, AVISOS Y CARRITOS (growth.js) -->
+    <div id="view-growth" hidden></div>
+
     <div id="view-product" hidden>
       <p><a href="#productos" class="link-strong">← Volver a productos</a></p>
       <p id="product-msg" class="msg" role="alert" hidden></p>
@@ -190,5 +203,7 @@
 <script src="admin.js"></script>
 <script src="catalogExtra.js"></script>
 <script src="catalog.js"></script>
+<script src="growth.js"></script>
+<script src="seo.js"></script>
 </body>
 </html>

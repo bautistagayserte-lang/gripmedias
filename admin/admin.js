@@ -159,12 +159,15 @@
       links[i].className = links[i].getAttribute("data-nav") === name ? "active" : "";
     }
   }
+  // Secciones de la actualización integral (growth.js): estadísticas, ofertas, cupones, avisos y carritos.
+  var SECTION_IS_GROWTH = { estadisticas: true, ofertas: true, cupones: true, avisos: true, carritos: true, seo: true };
   function showSection(name) {
     $("view-home").hidden = name !== "home";
     $("view-orders").hidden = name !== "orders";
     $("view-order").hidden = name !== "order";
     $("view-products").hidden = name !== "products";
     $("view-product").hidden = name !== "product";
+    $("view-growth").hidden = name === "home" || !SECTION_IS_GROWTH[name];
     setActiveNav(name === "order" ? "orders" : name === "product" ? "products" : name);
   }
 
@@ -176,7 +179,9 @@
     else if (h === "pedidos") { showSection("orders"); loadOrders(); }
     else if (h === "productos") { showSection("products"); if (window.GSCatalog) window.GSCatalog.showList(); }
     else if (/^producto\/[a-z0-9][a-z0-9-]{0,99}$/.test(h)) { showSection("product"); if (window.GSCatalog) window.GSCatalog.showProduct(h.slice(9)); }
+    else if (window.GSGrowth && window.GSGrowth.handles(h)) { showSection(h); window.GSGrowth.show(h); }
     else { showSection("home"); }
+    if (window.GSGrowth) window.GSGrowth.startPolling();
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
