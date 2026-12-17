@@ -1,0 +1,186 @@
+/* =========================================================
+   GRIP SPORTS — capa de animaciones y microinteracciones
+   Archivo aislado: se carga DESPUÉS del CSS de la tienda y solo
+   agrega movimiento (opacity / transform / sombras). No cambia
+   colores, tipografías, tamaños ni distribución.
+   Para desactivarlo todo: quitar la línea <link ... motion.css>.
+   ========================================================= */
+:root{
+  --m-ease:cubic-bezier(.22,.8,.26,1);
+  --m-out:cubic-bezier(.16,1,.3,1);
+  --m-shadow-lg:0 18px 34px -14px rgba(24,21,15,.22),0 4px 10px rgba(24,21,15,.06);
+}
+
+/* ---------- 1. Carga de página: header y logo ---------- */
+header.site{animation:mHeaderIn .6s var(--m-ease) backwards;transition:box-shadow .3s ease,background-color .3s ease;}
+header.site.m-scrolled{box-shadow:0 8px 22px -14px rgba(24,21,15,.35);}
+@keyframes mHeaderIn{from{opacity:0;transform:translate3d(0,-10px,0);}}
+
+header.site .brand .logo-halo img,
+.hero-logo-wrap .logo-halo img{animation:mLogoIn 1s var(--m-out) .12s backwards;}
+.hero-logo-wrap .logo-halo img{animation-delay:.3s;}
+@keyframes mLogoIn{
+  from{opacity:0;transform:scale(.7) rotate(-10deg);}
+  65%{opacity:1;transform:scale(1.04) rotate(0);}
+}
+header.site .brand .logo-halo::after,
+.hero-logo-wrap .logo-halo::after{
+  content:"";position:absolute;inset:0;border-radius:50%;z-index:0;pointer-events:none;
+  border:1px solid var(--line-strong);
+  animation:mRing 1.4s var(--m-out) .5s backwards;
+}
+@keyframes mRing{from{opacity:.7;transform:scale(1);} to{opacity:0;transform:scale(1.55);}}
+header.site .brand > span:not(.logo-halo){animation:mSlideIn .7s var(--m-out) .3s backwards;}
+@keyframes mSlideIn{from{opacity:0;transform:translate3d(-10px,0,0);}}
+
+/* ---------- 2. Entrada de títulos, imágenes, banners y secciones ---------- */
+.m-reveal{opacity:0;}
+.m-reveal.m-in{opacity:1;animation:mRise .8s var(--m-out) var(--md,0ms) backwards;}
+.m-reveal.m-title.m-in{animation-name:mTitle;animation-duration:.95s;}
+.m-reveal.m-fade.m-in{animation-name:mFade;animation-duration:.6s;}
+.m-reveal.m-scale.m-in{animation-name:mScale;animation-duration:.9s;}
+@keyframes mRise{from{opacity:0;transform:translate3d(0,20px,0);}}
+@keyframes mTitle{from{opacity:0;transform:translate3d(0,30px,0);}}
+@keyframes mFade{from{opacity:0;}}
+@keyframes mScale{from{opacity:0;transform:scale(.95);}}
+
+/* tarjetas: aparición escalonada (reemplaza el fundido seco anterior) */
+.card[data-animate].in-view{animation:mCard .75s var(--m-out) var(--md,0ms) backwards;}
+@keyframes mCard{from{opacity:0;transform:translate3d(0,26px,0) scale(.985);}}
+
+/* imágenes: fundido al terminar de cargar + brillo suave mientras esperan */
+img.m-img{transition:opacity .6s ease;}
+img.m-img.m-img-wait{opacity:0;}
+.card-img img.m-img{transition:opacity .6s ease,transform .8s var(--m-ease);}
+.card-img:has(img.m-img-wait)::after,
+.gallery:has(img.m-img-wait)::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--white) 55%,transparent) 50%,transparent 70%);
+  transform:translateX(-100%);animation:mShimmer 1.5s ease-in-out infinite;
+}
+@keyframes mShimmer{to{transform:translateX(100%);}}
+
+/* estado vacío del buscador */
+.empty-state{animation:mFade .5s ease;}
+
+/* ---------- 3. Tarjetas de producto ---------- */
+.card{transition:transform .45s var(--m-ease),box-shadow .45s var(--m-ease),border-color .3s ease;}
+.card-img img{transition:transform .8s var(--m-ease);}
+@media (hover:hover) and (pointer:fine){
+  .card:hover{transform:translate3d(0,-5px,0);box-shadow:var(--m-shadow-lg);border-color:var(--line-strong);}
+  .card:hover .card-img img{transform:scale(1.06);}
+}
+/* en pantallas táctiles no hay "hover": feedback al tocar */
+@media (hover:none){
+  .card:hover{transform:none;box-shadow:none;}
+  .card:hover .card-img img{transform:none;}
+  .card:active{transform:scale(.985);}
+}
+
+/* ---------- 4. Botones ---------- */
+.btn{position:relative;overflow:hidden;isolation:isolate;
+  transition:transform .2s var(--m-ease),background-color .25s ease,color .25s ease,border-color .25s ease,box-shadow .25s ease,opacity .2s ease;}
+.btn::before{ /* brillo que recorre el botón */
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.16) 50%,transparent 65%);
+  transform:translateX(-120%);transition:transform .7s var(--m-ease);
+}
+.btn::after{ /* onda al hacer clic */
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at var(--rx,50%) var(--ry,50%),currentColor 0,transparent 55%);
+  transform-origin:var(--rx,50%) var(--ry,50%);
+}
+.btn.m-rip::after{animation:mRipple .65s ease-out;}
+@keyframes mRipple{from{opacity:.26;transform:scale(.15);} to{opacity:0;transform:scale(1.7);}}
+.btn:disabled::before,.btn:disabled::after{display:none;}
+@media (hover:hover) and (pointer:fine){
+  .btn:hover:not(:disabled){box-shadow:0 10px 20px -10px rgba(24,21,15,.45);background:color-mix(in srgb,var(--ink) 88%,var(--cream));}
+  .btn:hover:not(:disabled)::before{transform:translateX(120%);}
+  .btn-outline:hover:not(:disabled){background:var(--ink);color:var(--cream);}
+  .btn-ghost:hover:not(:disabled){background:var(--cream-2);border-color:var(--ink);color:var(--ink);}
+  .btn-wa:hover:not(:disabled){background:color-mix(in srgb,#2F3B26 84%,#fff);border-color:#2F3B26;color:#fff;}
+  .icon-btn:hover{background:var(--cream-2);}
+}
+.btn:active:not(:disabled){transform:translateY(0) scale(.975);box-shadow:none;}
+.size-btn:active:not(:disabled),.chip:active{transform:scale(.95);}
+
+/* ---------- 5. Efectos al agregar al carrito ---------- */
+.m-fly{
+  position:fixed;left:0;top:0;z-index:9999;pointer-events:none;overflow:hidden;
+  border-radius:50%;background:var(--cream-2);border:2px solid var(--white);
+  box-shadow:0 10px 26px rgba(24,21,15,.28);will-change:transform,opacity;
+}
+.m-fly img{width:100%;height:100%;object-fit:cover;display:block;}
+.m-fly.dot{background:var(--ink);}
+.icon-btn.m-cart-hit svg{animation:mCartShake .6s var(--m-ease);}
+.icon-btn.m-cart-hit::after{
+  content:"";position:absolute;inset:-2px;border:1.5px solid var(--ink);border-radius:var(--radius);
+  pointer-events:none;animation:mRingBox .75s ease-out forwards;
+}
+@keyframes mCartShake{
+  0%{transform:none;} 25%{transform:rotate(-12deg) scale(1.15);} 55%{transform:rotate(8deg) scale(1.1);} 80%{transform:rotate(-3deg);} 100%{transform:none;}
+}
+@keyframes mRingBox{from{opacity:.6;transform:scale(1);} to{opacity:0;transform:scale(1.45);}}
+.toast{box-shadow:0 14px 30px -12px rgba(24,21,15,.45);
+  transition:opacity .35s var(--m-ease),transform .45s var(--m-out);transform:translateX(-50%) translateY(16px) scale(.96);}
+.toast.show{transform:translateX(-50%) translateY(0) scale(1);}
+
+/* ---------- 6. Transición entre secciones / categorías ---------- */
+#app-root.route-fade{animation:mRoute .3s ease;}
+@keyframes mRoute{from{opacity:0;}}
+.chip{transition:background-color .25s ease,color .25s ease,border-color .25s ease,transform .2s var(--m-ease);}
+.chip.active{animation:chipPop .3s var(--m-out);}
+
+/* menú superior: subrayado que se desliza */
+nav.main a,nav.main a.active,nav.main a:hover{border-bottom-color:transparent;}
+nav.main a{position:relative;}
+nav.main a::after{
+  content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--ink);
+  transform:scaleX(0);transform-origin:right;transition:transform .4s var(--m-ease);
+}
+nav.main a:hover::after,nav.main a.active::after{transform:scaleX(1);transform-origin:left;}
+
+/* ---------- 7. Menús, ventanas y desplegables ---------- */
+.mobile-menu{transition:opacity .3s var(--m-ease),transform .35s var(--m-out),visibility 0s linear .3s;transform:translateY(-14px);}
+.mobile-menu.open{transition:opacity .3s var(--m-ease),transform .35s var(--m-out);}
+.mobile-menu.open a{animation:mMenuLink .5s var(--m-out) calc(var(--i,0) * 40ms + 80ms) backwards;}
+@keyframes mMenuLink{from{opacity:0;transform:translate3d(-14px,0,0);}}
+.mobile-menu a:nth-of-type(1){--i:0;} .mobile-menu a:nth-of-type(2){--i:1;} .mobile-menu a:nth-of-type(3){--i:2;}
+.mobile-menu a:nth-of-type(4){--i:3;} .mobile-menu a:nth-of-type(5){--i:4;} .mobile-menu a:nth-of-type(6){--i:5;}
+.mobile-menu a:nth-of-type(7){--i:6;} .mobile-menu a:nth-of-type(8){--i:7;}
+#transfer-details{animation:mDrop .4s var(--m-out);}
+@keyframes mDrop{from{opacity:0;transform:translate3d(0,-8px,0);}}
+.coupon-msg,.stock-note{animation:mFade .4s ease;}
+.ship-option,.pay-option{transition:border-color .25s ease,background-color .25s ease,transform .2s var(--m-ease),box-shadow .25s ease;}
+@media (hover:hover) and (pointer:fine){
+  .ship-option:hover,.pay-option:hover{border-color:var(--ink);}
+  .gallery:hover .gallery-slide img{transform:scale(1.035);}
+  .gthumb:hover{transform:translateY(-2px);}
+}
+.gallery-slide img{transition:transform .9s var(--m-ease);}
+input,select,textarea{transition:border-color .25s ease,box-shadow .25s ease,background-color .25s ease;}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px color-mix(in srgb,var(--ink) 10%,transparent);}
+
+/* ---------- 8. Móvil y detalles generales ---------- */
+.wa-float{animation:mPop .7s var(--m-out) 1.6s backwards;transition:transform .25s var(--m-ease),box-shadow .25s ease;}
+@keyframes mPop{from{opacity:0;transform:scale(.4);}}
+@media (hover:hover) and (pointer:fine){.wa-float:hover{transform:scale(1.08);box-shadow:0 10px 24px rgba(0,0,0,.32);}}
+.wa-float:active{transform:scale(.94);}
+@media (max-width:640px){
+  .m-reveal.m-in{animation-duration:.65s;}  /* un poco más ágil en celulares */
+}
+
+/* ---------- Movimiento reducido: todo queda quieto y visible ---------- */
+@media (prefers-reduced-motion: reduce){
+  .m-reveal{opacity:1;}
+  .m-reveal.m-in,.card[data-animate].in-view,header.site,header.site .brand > span,
+  header.site .brand .logo-halo img,.hero-logo-wrap .logo-halo img,.wa-float,
+  .empty-state,#transfer-details,.mobile-menu.open a,#app-root.route-fade{animation:none !important;}
+  header.site .brand .logo-halo::after,.hero-logo-wrap .logo-halo::after{display:none;}
+  img.m-img.m-img-wait{opacity:1;}
+  .card-img:has(img.m-img-wait)::after,.gallery:has(img.m-img-wait)::after{display:none;}
+  .btn::before,.btn::after,.m-fly,.icon-btn.m-cart-hit::after{display:none;}
+  .icon-btn.m-cart-hit svg{animation:none;}
+  .card:hover,.card:active,.gallery:hover .gallery-slide img,.wa-float:hover{transform:none;}
+  nav.main a::after{transition:none;}
+}
