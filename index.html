@@ -8,6 +8,14 @@
 <meta property="og:title" content="GRIP SPORTS — Indumentaria y accesorios deportivos">
 <meta property="og:description" content="Medias, pantorrilleras, prendas térmicas, calzas y accesorios deportivos. Envíos a todo el país.">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="GRIP SPORTS">
+<meta property="og:locale" content="es_AR">
+<meta property="og:url" content="https://gripmedias.com.ar/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="GRIP SPORTS — Indumentaria y accesorios deportivos">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://gripmedias.com.ar/" id="seo-canonical">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://gripmedias.com.ar/#org","name":"GRIP SPORTS","url":"https://gripmedias.com.ar/","sameAs":["https://www.instagram.com/gripsports.ar/"]},{"@type":"WebSite","@id":"https://gripmedias.com.ar/#web","url":"https://gripmedias.com.ar/","name":"GRIP SPORTS","inLanguage":"es-AR","publisher":{"@id":"https://gripmedias.com.ar/#org"}}]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -188,6 +196,15 @@ nav.main a.active,nav.main a:hover{color:var(--ink);border-color:var(--ink);}
 .price-now{font-weight:800;font-size:1.05rem;}
 .price-was{font-size:.82rem;color:var(--ink-soft);text-decoration:line-through;}
 .promo-tag{font-size:.68rem;color:var(--ok);font-weight:700;}
+.offer-tag{display:inline-block;font-size:.66rem;font-weight:800;letter-spacing:.06em;color:var(--cream);background:var(--danger);border-radius:2px;padding:1px 6px;margin-right:4px;}
+.coupon-box{margin:12px 0;}
+.coupon-box .coupon-row{display:flex;gap:8px;}
+.coupon-box input{text-transform:uppercase;}
+.coupon-msg{font-size:.8rem;margin:6px 0 0;}
+.coupon-msg.err{color:var(--danger);}
+.coupon-msg.okk{color:var(--ok);font-weight:600;}
+.consent{display:flex;gap:8px;align-items:flex-start;font-size:.8rem;color:var(--ink-soft);margin-top:12px;}
+.consent input{margin-top:3px;width:auto;}
 .transfer-off{display:flex;align-items:center;gap:3px 6px;flex-wrap:wrap;margin-top:6px;font-size:.68rem;font-weight:700;color:var(--ok);}
 .transfer-off .tag{display:inline-block;white-space:nowrap;font-size:inherit;line-height:1.3;background:var(--cream-2);border:1px solid var(--line-strong);border-radius:999px;padding:.15em .6em;}
 .transfer-off .amt{color:var(--ink);}
@@ -464,7 +481,7 @@ a, button, .chip, .card, .swatch, .size-btn, .icon-btn, .ship-option, .pay-optio
     <div>
       <span class="brand" style="margin-bottom:10px;"><span class="logo-halo"><img src="data:image/png;base64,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" alt="Logo GRIP SPORTS" width="34" height="34"></span><span style="font-family:'Bebas Neue';font-size:1.3rem;">GRIP SPORTS</span></span>
       <p style="color:var(--ink-soft);font-size:.88rem;max-width:32ch;">Indumentaria y accesorios deportivos.</p>
-      <a href="https://www.instagram.com/grip_medias/" target="_blank" rel="noopener">Instagram @grip_medias</a>
+      <a href="https://www.instagram.com/gripsports.ar/" target="_blank" rel="noopener">Instagram @gripsports.ar</a>
       <a href="https://wa.me/5493436405964" target="_blank" rel="noopener">WhatsApp</a>
     </div>
     <div>
@@ -508,8 +525,8 @@ const IMAGES = {"img01": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wB
 const CONFIG = {
   brand: "GRIP SPORTS",
   whatsappNumber: "5493436405964", // +54 9 3436 405964
-  instagramUrl: "https://www.instagram.com/grip_medias/",
-  instagramHandle: "@grip_medias",
+  instagramUrl: "https://www.instagram.com/gripsports.ar/",
+  instagramHandle: "@gripsports.ar",
   hours: "Atención 24 horas",
   // Precios FIJOS de envío (ARS). El backend usa los mismos valores y es quien los valida al crear el pedido.
   shippingPrices: { sucursal: 8500, domicilio: 11000, retiro: 0 },
@@ -738,6 +755,19 @@ async function loadCatalogFromAPI() {
   }
 }
 
+/* Oferta programada: solo se acepta { endsAt: fecha ISO válida }. Cualquier otra cosa se ignora. */
+function parseApiOffer(o) {
+  if (!o || typeof o.endsAt !== "string" || !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(o.endsAt)) return null;
+  const t = Date.parse(o.endsAt);
+  return Number.isFinite(t) ? { endsAt: t } : null;
+}
+function offerTagHtml(p) {
+  if (!p.offer) return '<span class="promo-tag">Promo vigente</span>';
+  const d = new Date(p.offer.endsAt);
+  const until = d.toLocaleDateString("es-AR", { day: "numeric", month: "numeric", timeZone: "America/Argentina/Buenos_Aires" });
+  return `<span class="offer-tag">OFERTA</span><span class="promo-tag"> hasta el ${until}</span>`;
+}
+
 function mergeApiProducts(apiProducts) {
   apiProducts.forEach((apiP) => {
     const local = PRODUCTS.find((p) => p.id === apiP.id);
@@ -750,6 +780,7 @@ function mergeApiProducts(apiProducts) {
     }
     local.price = apiP.price;
     local.comparePrice = apiP.comparePrice ?? null;
+    local.offer = parseApiOffer(apiP.offer); // oferta programada vigente (el servidor ya puso price=oferta y comparePrice=habitual)
     applyApiTexts(local, apiP);
     if (Array.isArray(apiP.colors) && apiP.colors.length) {
       local.colors = apiP.colors.map((c) => {
@@ -827,7 +858,7 @@ function buildProductFromApi(a) {
     const p = {
       id: a.id, category: a.category.trim(), brand: a.brand ? a.brand.trim() : null, name: a.name.trim(),
       mode: a.mode, price: a.price, comparePrice: num(a.comparePrice) && a.comparePrice > a.price ? a.comparePrice : null,
-      description: a.description ? a.description.trim() : "", gallery: [],
+      description: a.description ? a.description.trim() : "", gallery: [], offer: parseApiOffer(a.offer),
     };
     if (a.mode.startsWith("color")) {
       if (!Array.isArray(a.colors) || !a.colors.length || a.colors.length > 12) return null;
@@ -950,6 +981,53 @@ function saveCart(cart) {
   try {
     localStorage.setItem(CART_KEY, JSON.stringify(cart));
   } catch (e) {}
+  scheduleCartTrack();
+}
+
+/* ---- Recuperación de carritos ----
+   Se avisa al servidor qué hay en el carrito (solo productos y cantidades; el servidor calcula los precios).
+   NO se reserva ni se descuenta stock. Los datos de contacto solo se envían si la persona tildó la casilla
+   de consentimiento del checkout; si la destilda, el servidor los borra. Si algo falla, no pasa nada. */
+const CART_TOKEN_KEY = "gripmedias_cart_token";
+let cartTrackTimer = null;
+function cartToken(fresh) {
+  try {
+    let t = fresh ? null : localStorage.getItem(CART_TOKEN_KEY);
+    if (!/^[A-Za-z0-9_-]{16,64}$/.test(t || "")) {
+      const bytes = new Uint8Array(18);
+      (window.crypto || {}).getRandomValues ? crypto.getRandomValues(bytes) : bytes.forEach((_, i) => { bytes[i] = Math.floor(Math.random() * 256); });
+      t = "c" + Array.from(bytes, (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 30);
+      localStorage.setItem(CART_TOKEN_KEY, t);
+    }
+    return t;
+  } catch (e) { return null; }
+}
+function scheduleCartTrack(delay) {
+  if (typeof API_BASE_URL === "undefined" || !API_BASE_URL) return;
+  clearTimeout(cartTrackTimer);
+  cartTrackTimer = setTimeout(sendCartTrack, delay == null ? 2500 : delay);
+}
+function sendCartTrack() {
+  try {
+    const token = cartToken();
+    if (!token) return;
+    const body = { token, items: (cart || []).map((l) => ({ productId: l.productId, color: l.color || undefined, size: l.size || undefined, qty: l.qty })) };
+    const consent = document.getElementById("f-consent");
+    if (consent && consent.checked && body.items.length) {
+      const v = (id) => ((document.getElementById(id) || {}).value || "").trim();
+      body.contact = { name: (v("f-nombre") + " " + v("f-apellido")).trim(), email: v("f-email"), phone: v("f-telefono"), consent: true };
+    }
+    fetch(`${API_BASE_URL}/carts/track`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+  } catch (e) {}
+}
+function trackCartOrdered(orderCode) {
+  try {
+    const token = cartToken();
+    if (!token || !API_BASE_URL) return;
+    clearTimeout(cartTrackTimer);
+    fetch(`${API_BASE_URL}/carts/track`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, ordered: true, orderCode }), keepalive: true }).catch(() => {});
+    cartToken(true); // el próximo carrito arranca con otro identificador
+  } catch (e) {}
 }
 let cart = loadCart();
 
@@ -1000,7 +1078,7 @@ function updateCartCount() {
 }
 
 let checkoutState = {
-  shipping: null, cp: "", payment: null, buyer: {},
+  shipping: null, cp: "", payment: null, buyer: {}, coupon: null, // coupon: { code, discount } validado por el servidor
 };
 
 function showToast(msg) {
@@ -1031,8 +1109,20 @@ function toggleMobileMenu() {
 }
 
 /* ===================== render: layout ===================== */
+/* El precio de cada línea del carrito se alinea con el precio vigente del catálogo (puede haber empezado o terminado una oferta).
+   Es solo para mostrar: el pedido siempre se cobra con el precio que calcula el servidor. */
+function syncCartPrices() {
+  let changed = false;
+  cart.forEach((l) => {
+    const p = PRODUCTS.find((x) => x.id === l.productId);
+    if (p && Number.isFinite(p.price) && p.price > 0 && l.price !== p.price) { l.price = p.price; changed = true; }
+  });
+  if (changed) saveCart(cart);
+}
+
 function render() {
   const route = currentRoute();
+  if (route[0] === "carrito" || route[0] === "checkout") syncCartPrices();
   const root = document.getElementById("app-root");
   updateCartCount();
   highlightNav(route);
@@ -1044,6 +1134,68 @@ function render() {
   else if (route[0] === "info") root.innerHTML = viewInfo(route[1]);
   else root.innerHTML = viewHome();
   bindDynamicHandlers();
+  updateSeo(route);
+}
+
+/* ===================== SEO ===================== */
+const SITE_URL = "https://gripmedias.com.ar";
+const SEO_DEFAULT = { title: document.title, description: (document.querySelector('meta[name="description"]') || {}).content || "" };
+function seoSlug(name) {
+  return String(name).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+function seoSetMeta(selector, attr, value) {
+  const n = document.querySelector(selector);
+  if (n) n.setAttribute(attr, value);
+}
+function productInStock(p) {
+  if (p.colors) return p.colors.some((c) => (c.stockTotal || 0) > 0);
+  if (typeof p.stockTotal === "number") return p.stockTotal > 0;
+  return !!p.available;
+}
+/* Título, descripción, URL canónica, Open Graph y datos estructurados de la pantalla actual.
+   Las páginas /p/<id>/ y /c/<categoría>/ (generadas por scripts/generar-seo.js en el backend) son las URL
+   que Google indexa; acá se mantiene la pestaña coherente con ellas. Los textos se escriben con textContent/setAttribute. */
+function updateSeo(route) {
+  try {
+    let title = SEO_DEFAULT.title, desc = SEO_DEFAULT.description, canonical = SITE_URL + "/", ld = null;
+    if (route[0] === "producto") {
+      const p = PRODUCTS.find((x) => x.id === route[1]);
+      if (p) {
+        title = `${p.name} — ${p.category} | GRIP SPORTS`;
+        desc = (p.description && p.description.trim() ? p.description.trim() : `${p.name} de ${p.brand || "GRIP SPORTS"}. ${p.category}. Envíos a todo el país.`).slice(0, 155);
+        canonical = `${SITE_URL}/p/${p.id}/`;
+        ld = { "@context": "https://schema.org", "@type": "Product", name: p.name, description: desc, category: p.category, sku: p.id,
+          ...(p.brand ? { brand: { "@type": "Brand", name: p.brand } } : {}),
+          ...(productCoverImage(p) && /^https:/.test(productCoverImage(p)) ? { image: [productCoverImage(p)] } : {}),
+          offers: { "@type": "Offer", url: canonical, priceCurrency: "ARS", price: String(p.price), availability: productInStock(p) ? "https://schema.org/InStock" : "https://schema.org/OutOfStock", itemCondition: "https://schema.org/NewCondition" } };
+      }
+    } else if (route[0] === "tienda" && route[1]) {
+      const c = decodeURIComponent(route[1]);
+      if (CATEGORIES.includes(c)) {
+        title = `${c} | GRIP SPORTS`;
+        desc = `Comprá ${c.toLowerCase()} en GRIP SPORTS. Indumentaria y accesorios deportivos con envíos a todo el país.`;
+        canonical = `${SITE_URL}/c/${seoSlug(c)}/`;
+      }
+    } else if (route[0] === "tienda") {
+      title = "Tienda | GRIP SPORTS"; canonical = SITE_URL + "/";
+    } else if (route[0] === "carrito" || route[0] === "checkout") {
+      title = (route[0] === "carrito" ? "Carrito" : "Checkout") + " | GRIP SPORTS";
+    }
+    document.title = title;
+    seoSetMeta('meta[name="description"]', "content", desc);
+    seoSetMeta('meta[property="og:title"]', "content", title);
+    seoSetMeta('meta[property="og:description"]', "content", desc);
+    seoSetMeta('meta[property="og:url"]', "content", canonical);
+    seoSetMeta('meta[name="twitter:title"]', "content", title);
+    seoSetMeta("#seo-canonical", "href", canonical);
+    const old = document.getElementById("seo-product-ld");
+    if (old) old.remove();
+    if (ld) {
+      const sc = document.createElement("script");
+      sc.type = "application/ld+json"; sc.id = "seo-product-ld"; sc.textContent = JSON.stringify(ld);
+      document.head.appendChild(sc);
+    }
+  } catch (e) { /* el SEO nunca debe romper la tienda */ }
 }
 
 function highlightNav(route) {
@@ -1152,7 +1304,7 @@ function productCard(p) {
       <span class="card-name">${p.name}</span>
       <div class="price-row">${priceHtml}</div>
       ${transferOffHtml(p)}
-      ${p.comparePrice ? '<span class="promo-tag">Promo vigente</span>' : ""}
+      ${p.comparePrice ? offerTagHtml(p) : ""}
     </div>
   </a>`;
 }
@@ -1231,7 +1383,7 @@ function galleryHtml(p) {
     : "";
   const thumbs = gal.length > 1
     ? `<div class="gallery-thumbs" id="gallery-thumbs">
-        ${gal.map((g, i) => `<button class="gthumb${i === 0 ? " active" : ""}" data-idx="${i}" aria-label="Foto ${i + 1}"><img src="${g.src}" alt="" loading="lazy"></button>`).join("")}
+        ${gal.map((g, i) => `<button class="gthumb${i === 0 ? " active" : ""}" data-idx="${i}" aria-label="Foto ${i + 1}"><img src="${g.src}" alt="${p.name}${g.color ? " - " + g.color : ""} (miniatura ${i + 1})" loading="lazy"></button>`).join("")}
       </div>`
     : "";
   return `
@@ -1298,7 +1450,7 @@ function viewProduct(id) {
         <span class="now">${fmtPrice(p.price)}</span>
         ${p.comparePrice ? `<span class="was">${fmtPrice(p.comparePrice)}</span>` : ""}
       </div>
-      ${p.comparePrice ? `<span class="promo-tag">Promo vigente</span>` : ""}
+      ${p.comparePrice ? offerTagHtml(p) : ""}
       ${transferOffHtml(p, true)}
       <p style="margin-top:14px;color:var(--ink-soft);">${p.description}</p>
 
@@ -1571,6 +1723,7 @@ function viewCheckout() {
     return `<section class="wrap section empty-state"><h2>Tu carrito está vacío</h2><a href="#/tienda" class="btn" style="margin-top:14px;">Ir a la tienda</a></section>`;
   }
   const subtotal = cartSubtotal();
+  checkoutState.coupon = null; // el carrito pudo cambiar: el cupón se vuelve a aplicar (y a validar en el servidor)
   return `
   <section class="wrap section">
     <div class="section-head"><h2>Checkout</h2></div>
@@ -1578,15 +1731,16 @@ function viewCheckout() {
       <div>
         <h3 style="margin-bottom:14px;">Tus datos</h3>
         <div class="form-grid two">
-          <div><label for="f-nombre">Nombre</label><input id="f-nombre"></div>
+          <div><label for="f-nombre">Nombre</label><input id="f-nombre" onblur="scheduleCartTrack(800)"></div>
           <div><label for="f-apellido">Apellido</label><input id="f-apellido"></div>
-          <div><label for="f-email">Email</label><input id="f-email" type="email"></div>
-          <div><label for="f-telefono">Teléfono</label><input id="f-telefono" type="tel"></div>
+          <div><label for="f-email">Email</label><input id="f-email" type="email" onblur="scheduleCartTrack(800)"></div>
+          <div><label for="f-telefono">Teléfono</label><input id="f-telefono" type="tel" onblur="scheduleCartTrack(800)"></div>
           <div><label for="f-provincia">Provincia</label><input id="f-provincia"></div>
           <div><label for="f-localidad">Localidad</label><input id="f-localidad"></div>
           <div><label for="f-direccion">Dirección (si corresponde)</label><input id="f-direccion"></div>
         </div>
         <div><label for="f-notas" style="margin-top:14px;">Información adicional</label><textarea id="f-notas" placeholder="Aclaraciones sobre tu pedido (opcional)"></textarea></div>
+        <label class="consent" for="f-consent" style="font-weight:400;"><input type="checkbox" id="f-consent" onchange="scheduleCartTrack(300)"><span>Quiero que GRIP SPORTS me contacte por email o teléfono si dejo mi carrito sin terminar la compra (opcional). Solo usaremos estos datos para ayudarte con esta compra; podés destildar esta casilla cuando quieras.</span></label>
 
         <h3 style="margin:26px 0 14px;">Modalidad de envío</h3>
         <div id="ship-options">
@@ -1623,6 +1777,12 @@ function viewCheckout() {
           <h3 style="margin-bottom:10px;">Resumen</h3>
           ${cart.map((l) => `<div class="summary-row"><span>${l.name} x${l.qty}</span><span>${fmtPrice(l.price * l.qty)}</span></div>`).join("")}
           <div class="summary-row"><span>Subtotal</span><span>${fmtPrice(subtotal)}</span></div>
+          <div class="coupon-box" id="coupon-box">
+            <label for="f-coupon" style="margin-top:0;">¿Tenés un cupón de descuento?</label>
+            <div class="coupon-row"><input id="f-coupon" maxlength="24" autocomplete="off" placeholder="Código del cupón"><button type="button" class="btn btn-outline btn-sm" id="coupon-btn" onclick="applyCouponFromInput()">Aplicar</button></div>
+            <p class="coupon-msg" id="coupon-msg" role="status"></p>
+          </div>
+          <div class="summary-row" id="coupon-row" style="display:none;"><span id="coupon-row-label">Cupón</span><span id="coupon-row-amt"></span></div>
           <div class="summary-row" id="ship-cost-row"><span>Envío</span><span id="ship-cost-label">Elegí una modalidad</span></div>
           <div class="summary-row" id="discount-row" style="display:none;"><span>Descuento por transferencia (10%)</span><span id="discount-label"></span></div>
           <div class="summary-row total"><span id="total-title">Total</span><span id="checkout-total">${fmtPrice(subtotal)}</span></div>
@@ -1696,8 +1856,50 @@ function currentShippingCost() {
   return null; // todavía no eligió modalidad
 }
 
+/* ---- Cupones: el servidor valida y calcula el descuento (POST /coupons/validate) y lo vuelve a validar al crear el pedido. ---- */
+async function applyCouponFromInput() {
+  const input = document.getElementById("f-coupon");
+  const msg = document.getElementById("coupon-msg");
+  const btn = document.getElementById("coupon-btn");
+  if (!input || !msg) return;
+  const code = input.value.trim();
+  if (!code) { msg.className = "coupon-msg err"; msg.textContent = "Escribí el código del cupón."; return; }
+  if (!API_BASE_URL) { msg.className = "coupon-msg err"; msg.textContent = "No se pudo validar el cupón en este momento."; return; }
+  btn.disabled = true; msg.className = "coupon-msg"; msg.textContent = "Validando…";
+  try {
+    const res = await fetch(`${API_BASE_URL}/coupons/validate`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, items: cart.map((l) => ({ productId: l.productId, color: l.color || undefined, size: l.size || undefined, qty: l.qty })) }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.valid) {
+      checkoutState.coupon = null;
+      msg.className = "coupon-msg err"; msg.textContent = (typeof data.error === "string" && data.error) || "El cupón no es válido.";
+    } else {
+      checkoutState.coupon = { code: String(data.code), discount: Number(data.discount) };
+      msg.className = "coupon-msg okk"; msg.textContent = `Cupón ${data.code} aplicado: −${fmtPrice(data.discount)}`;
+    }
+  } catch (e) {
+    checkoutState.coupon = null;
+    msg.className = "coupon-msg err"; msg.textContent = "No se pudo validar el cupón. Probá de nuevo.";
+  }
+  btn.disabled = false;
+  refreshCheckoutTotals();
+}
+function couponDiscountAmount() {
+  return checkoutState.coupon && Number.isFinite(checkoutState.coupon.discount) ? checkoutState.coupon.discount : 0;
+}
+
 function refreshCheckoutTotals() {
-  const subtotal = cartSubtotal();
+  const couponOff = couponDiscountAmount();
+  const subtotal = Math.round((cartSubtotal() - couponOff + Number.EPSILON) * 100) / 100;
+  const couponRow = document.getElementById("coupon-row");
+  if (couponRow) {
+    couponRow.style.display = couponOff > 0 ? "" : "none";
+    const lbl = document.getElementById("coupon-row-label"), amt = document.getElementById("coupon-row-amt");
+    if (lbl) lbl.textContent = checkoutState.coupon ? "Cupón " + checkoutState.coupon.code : "Cupón";
+    if (amt) amt.textContent = "−" + fmtPrice(couponOff);
+  }
   const label = document.getElementById("ship-cost-label");
   const totalEl = document.getElementById("checkout-total");
   const transferAmount = document.getElementById("transfer-amount");
@@ -1797,6 +1999,7 @@ async function submitOrder({ buyer, shipping }) {
         shipping: { method: shipping.method, cp: shipping.cp, provincia: shipping.provincia, localidad: shipping.localidad, direccion: shipping.direccion, notas: shipping.notas },
         payment: { method: checkoutState.payment === "mp" ? "mercadopago" : "transferencia" },
       };
+      if (checkoutState.coupon) payload.couponCode = checkoutState.coupon.code; // el servidor lo valida de nuevo y calcula el descuento
       const res = await fetch(`${API_BASE_URL}/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1806,6 +2009,7 @@ async function submitOrder({ buyer, shipping }) {
 
       if (!res.ok) {
         // ej: 409 sin stock suficiente, 400 datos inválidos, etc. NO se limpia el carrito.
+        if (data.coupon) { checkoutState.coupon = null; refreshCheckoutTotals(); } // el cupón dejó de valer: se quita y se avisa
         box.innerHTML = `<p class="stock-note" style="margin-top:20px;">${data.error || "No se pudo confirmar el pedido. Probá de nuevo."}</p>`;
         box.scrollIntoView({ behavior: "smooth" });
         return;
@@ -1822,7 +2026,9 @@ async function submitOrder({ buyer, shipping }) {
         backendShipping: data.shipping,
         backendDiscount: data.discount,
         backendTotal: data.total,
+        backendCoupon: data.coupon || null,
       });
+      trackCartOrdered(data.orderCode);
       // El pedido ya está creado: se vacía el carrito (no se vuelve a crear ni a descontar stock).
       cart = [];
       saveCart(cart);
@@ -1855,7 +2061,7 @@ async function submitOrder({ buyer, shipping }) {
   updateCartCount();
 }
 
-function renderOrderConfirmation({ orderCode, subtotal, buyer, shipping, statusLabel, fromBackend, backendShipping, backendDiscount, backendTotal }) {
+function renderOrderConfirmation({ orderCode, subtotal, buyer, shipping, statusLabel, fromBackend, backendShipping, backendDiscount, backendTotal, backendCoupon }) {
   const box = document.getElementById("order-confirmation");
   const hasReal = backendShipping && typeof backendTotal === "number";
   let shippingLabel;
@@ -1881,7 +2087,7 @@ function renderOrderConfirmation({ orderCode, subtotal, buyer, shipping, statusL
         <strong>CVU:</strong> ${CONFIG.transfer.cvu}<br>
         <strong>Titular:</strong> ${CONFIG.transfer.holder}<br>
         <strong>Link de Mercado Pago:</strong> <a href="${CONFIG.transfer.mpLink}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">${CONFIG.transfer.mpLink}</a><br>
-        ${hasReal ? `Productos: ${fmtPrice(subtotal)}<br>Envío: ${shippingLabel}<br>${backendDiscount > 0 ? `Descuento transferencia (10%): −${fmtPrice(backendDiscount)}<br>` : ""}Monto a transferir: <strong>${fmtPrice(backendTotal)}</strong>`
+        ${hasReal ? `Productos: ${fmtPrice(subtotal)}<br>${backendCoupon && backendCoupon.amount > 0 ? `Cupón ${backendCoupon.code} (ya descontado): −${fmtPrice(backendCoupon.amount)}<br>` : ""}Envío: ${shippingLabel}<br>${backendDiscount > 0 ? `Descuento transferencia (10%): −${fmtPrice(backendDiscount)}<br>` : ""}Monto a transferir: <strong>${fmtPrice(backendTotal)}</strong>`
           : `Monto: <strong>${fmtPrice(subtotal)}</strong> ${shipping.method !== "retiro" ? "+ envío " + fmtPrice(CONFIG.shippingPrices[shipping.method]) : ""}`}
       </div>`;
   }
@@ -2156,6 +2362,7 @@ document.addEventListener("DOMContentLoaded", () => {
   render();
   updateCartCount();
   loadCatalogFromAPI();
+  if (cart.length) scheduleCartTrack(5000);
 });
 
 </script>
